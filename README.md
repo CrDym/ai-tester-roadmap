@@ -6,7 +6,8 @@
 
 - 预览地址为 http://127.0.0.1:4173/ 。本地服务关闭后，在当前项目运行 `npm run preview -- --host 127.0.0.1 --port 4173 --strictPort`。
 - 如仅有压缩包，先解压，在解压目录执行 `python3 -m http.server 4173 --bind 127.0.0.1`，访问上述地址。不要双击 HTML，模块、Worker 等功能需要 HTTP 环境。
-- 部署时将 dist 目录内的全部文件放到 HTTPS 静态站点，保留 assets、python、projects 等子目录，确保 .wasm 和 .js 的 MIME 类型正确。路由使用 #，支持子目录。尚未发布到公网。
+- 公开仓库为 <https://github.com/CrDym/ai-tester-roadmap>，站点由 `.github/workflows/deploy-pages.yml` 在每次推送 `main` 后自动构建并部署到 GitHub Pages。公网地址为 <https://crdym.github.io/ai-tester-roadmap/>。
+- GitHub Pages 项目站点使用相对资源路径和 `#` 路由，不需要 SPA 回退规则。仓库 Pages 来源需保持为 `GitHub Actions`，并在 Pages 设置中启用 `Enforce HTTPS`。GitHub Pages 不提供可编辑的响应头或内置访问统计；当前由 Service Worker 管理离线缓存，访问统计未接入。
 - 首次打开生产版时浏览器缓存站点及约 14 MB 的 Python 依赖。缓存完成后可断网刷新，外部文档与招聘网站仍需网络。若版本没有更新，关闭全部本站标签页后重开。开发模式不注册离线缓存。
 
 ## 学习与数据

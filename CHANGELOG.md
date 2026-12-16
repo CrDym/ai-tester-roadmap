@@ -1,5 +1,12 @@
 # 版本记录
 
+## GitHub Pages 公网部署 · 2026-12-16
+
+- 创建公开仓库 `CrDym/ai-tester-roadmap`，通过 SSH 推送完整源码和 GitHub Actions 工作流。
+- 新增 `Deploy GitHub Pages` 工作流：推送 `main` 时执行内容检查与生产构建，再将 `dist` 发布到 `github-pages` 环境。
+- Pages 来源切换为 `GitHub Actions`，使用项目子路径兼容的相对资源与 `#` 路由。HTTPS 由 GitHub Pages 提供，站点离线缓存由 Service Worker 管理。
+- GitHub Pages 不直接支持自定义响应头或内置访问统计。本轮不接入第三方统计，后续如需统计需另行选择服务并补充隐私说明。
+
 ## 内容审校与按需分包 · 2026-12-16
 
 - 完成全站内容审校：修正“顺序反转”错字，替换 vLLM 和 Locust 两个已失效文档地址，更新招聘样本日期与部署状态说明。关键指标口径和课程测验保持一致。

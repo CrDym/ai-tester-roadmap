@@ -63,9 +63,11 @@
 - [x] 验证旧记录、移动端、无障碍、断网阅读、Python 与离线搜索
 - [x] 重新构建静态包并更新测试记录
 
-## 公网部署（仅计划，未执行）
-- [ ] 确认主要访问地区，选择 Cloudflare Pages 或境内对象存储与 CDN
-- [ ] 准备托管账号、代码仓库、自定义域名和 DNS 权限
-- [ ] 如选境内 CDN，完成实名认证与 ICP 备案
-- [ ] 启用无 Cookie 的聚合访问统计并补隐私说明
-- [ ] 配置缓存头、安全头、HTTPS 与自动回滚，再执行上线后验收
+## GitHub Pages 公网部署 · 2026-12-16
+- [x] 选择 GitHub Pages，创建公开仓库 `CrDym/ai-tester-roadmap`
+- [x] 通过 SSH 推送源码与 GitHub Actions 自动部署工作流
+- [x] 将仓库 Pages 来源设为 `GitHub Actions`
+- [ ] 确认新部署运行的构建与部署步骤成功
+- [ ] 验证公网首页、深链、搜索、Python 与移动端布局
+- [x] 记录 HTTPS、缓存与访问统计边界：Pages 提供 HTTPS 和固定缓存；站点用 Service Worker 管理离线缓存；不内置访问统计
+- [ ] 如后续需要访问统计，选择隐私友好的无 Cookie 服务并补充隐私说明
