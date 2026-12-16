@@ -9,7 +9,7 @@
 |3 练习|20+ 实验、300+ 题，评分和错题复习|已完成|
 |4 求职|12 周路径、岗位差距、100+ 面试题、3 个项目与工具导航|已完成|
 |5 交付|检查内容结构、构建、桌面/手机、离线、备份与部署说明|已完成|
-|6 公网发布|公开仓库、Pages 自动构建、HTTPS 与公网上线验收|已配置，等待本次运行验收|
+|6 公网发布|公开仓库、Pages 自动构建、HTTPS 与公网上线验收|已完成|
 
 ## 执行日志
 - 2026-12-15 启动。现有目录只有调研报告，无前端工程。采用 Vite、React、TypeScript，内容与界面解耦，静态资源使用相对路径。
@@ -61,5 +61,6 @@
 ## GitHub Pages 公网部署 · 2026-12-16
 - 创建公开仓库 `CrDym/ai-tester-roadmap`，确认本机 GitHub SSH 认证可用，并通过 SSH 推送源码与部署工作流。
 - 工作流在 `main` 推送或手动触发时运行 `npm ci`、`npm run check`、`npm run build`，上传 `dist` 后部署到 `github-pages` 环境。
-- 仓库 Pages 来源设为 `GitHub Actions`。首次运行在设置前因 Pages 尚未初始化而失败，切换来源后重新触发验证。
-- 目标站点为 `https://crdym.github.io/ai-tester-roadmap/`。GitHub Pages 原生提供 HTTPS；自定义响应头和访问统计不可在当前方案中直接配置，离线缓存由站点 Service Worker 管理。
+- 仓库 Pages 来源设为 `GitHub Actions`。首次运行在设置前因 Pages 尚未初始化而失败；切换来源后重新触发，运行 `49772974346` 的 `build`（35 秒）与 `deploy`（10 秒）均成功。
+- 公网站点为 `https://crdym.github.io/ai-tester-roadmap/`。已确认 Pages 使用 `GitHub Actions`、HTTPS 强制开启；公网首页、`#lesson/6.14` 深链、搜索、浏览器 Python、390px 手机宽度无横向溢出、Service Worker 接管和断网章节重载均通过。
+- GitHub Pages 不提供可编辑的响应头或内置访问统计；本轮由 Service Worker 管理离线缓存，未接入第三方统计。

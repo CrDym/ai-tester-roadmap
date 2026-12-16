@@ -67,7 +67,8 @@
 - [x] 选择 GitHub Pages，创建公开仓库 `CrDym/ai-tester-roadmap`
 - [x] 通过 SSH 推送源码与 GitHub Actions 自动部署工作流
 - [x] 将仓库 Pages 来源设为 `GitHub Actions`
-- [ ] 确认新部署运行的构建与部署步骤成功
-- [ ] 验证公网首页、深链、搜索、Python 与移动端布局
+- [x] 确认新部署运行的构建与部署步骤成功
+- [x] 验证公网首页、深链、搜索、Python 与移动端布局
+- [x] 公网验证 Service Worker 接管、缓存创建和断网章节重载
 - [x] 记录 HTTPS、缓存与访问统计边界：Pages 提供 HTTPS 和固定缓存；站点用 Service Worker 管理离线缓存；不内置访问统计
 - [ ] 如后续需要访问统计，选择隐私友好的无 Cookie 服务并补充隐私说明

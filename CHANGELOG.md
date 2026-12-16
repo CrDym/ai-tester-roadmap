@@ -5,6 +5,7 @@
 - 创建公开仓库 `CrDym/ai-tester-roadmap`，通过 SSH 推送完整源码和 GitHub Actions 工作流。
 - 新增 `Deploy GitHub Pages` 工作流：推送 `main` 时执行内容检查与生产构建，再将 `dist` 发布到 `github-pages` 环境。
 - Pages 来源切换为 `GitHub Actions`，使用项目子路径兼容的相对资源与 `#` 路由。HTTPS 由 GitHub Pages 提供，站点离线缓存由 Service Worker 管理。
+- 公网站点已上线：<https://crdym.github.io/ai-tester-roadmap/>。部署运行 `49772974346` 的构建与部署均成功；公网首页、深链、搜索、Python、390px 手机宽度、Service Worker 接管和断网章节重载验收通过。
 - GitHub Pages 不直接支持自定义响应头或内置访问统计。本轮不接入第三方统计，后续如需统计需另行选择服务并补充隐私说明。
 
 ## 内容审校与按需分包 · 2026-12-16

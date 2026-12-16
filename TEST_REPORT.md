@@ -59,3 +59,11 @@ npm run check、build、smoke、chapter -- 5 通过。三章共 126 组 Python �
 - `npm run smoke`、`npm run a11y`：通过。Chromium 桌面与 Android 视口、WebKit iPhone 视口、无障碍、离线重载和 Python 保持有效。
 - 第 6、7、8 章 `npm run chapter`：分别通过 48、45、23 组断网示例，覆盖按需章节加载、旧记录、移动宽度、搜索和关联跳转。
 - 离线全文搜索：通过。Chromium 断网后可搜索仅在详课正文出现的词组；搜索快速关闭再打开后仍能完成索引加载。
+
+## GitHub Pages 公网验收 · 2026-12-16
+
+- 仓库为公开仓库 `CrDym/ai-tester-roadmap`，站点为 <https://crdym.github.io/ai-tester-roadmap/>。仓库 Pages 来源已确认是 `GitHub Actions`，`Enforce HTTPS` 为开启且锁定状态。
+- GitHub Actions 运行 [`49772974346`](https://github.com/CrDym/ai-tester-roadmap/actions/runs/49772974346) 通过：`build` 35 秒，`deploy` 10 秒，部署产物 5.8 MB。两条 Node.js 20 弃用提示来自官方 Actions，不影响本次成功。
+- ego 浏览器公网检查：首页标题与主标题正常；`#lesson/6.14` 动态章节包加载成功且无失败请求；6.14 的“运行代码”输出 `5 answer > root`，与预期一致；搜索“轨迹追踪”返回 6.14。页面横向溢出为 0。
+- Playwright 公网 390×844 检查：首页与 6.14 深链均无横向溢出。等待 Service Worker 就绪并重载后，页面由 `tester-https://crdym.github.io/ai-tester-roadmap/-119adff5c1b71728` 缓存控制；切换离线后重载仍显示 6.14 内容。浏览器记录失败请求数为 0。
+- 公网部署使用默认域名，HTTPS 由 GitHub Pages 提供。GitHub Pages 不提供自定义响应头或内置访问统计；当前未接入第三方统计。
