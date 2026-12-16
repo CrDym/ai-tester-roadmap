@@ -1,54 +1,187 @@
-# AI Tester · AI 测试工程师成长之路
+<div align="center">
+  <img src="public/logo.svg" alt="AI Tester logo" width="88" />
 
-静态学习站，React + TypeScript + Vite。内容来自本项目 2026-12-16 更新的招聘调研和编写的教学案例。直接进入首页点「开始学习」，也可以从技能树选择某个模块。搜索快捷键为 ⌘ K 或 Ctrl K。
+  # AI Tester Roadmap
 
-## 打开与部署
+  **面向 AI 测试工程师的系统化学习网站**
 
-- 预览地址为 http://127.0.0.1:4173/ 。本地服务关闭后，在当前项目运行 `npm run preview -- --host 127.0.0.1 --port 4173 --strictPort`。
-- 如仅有压缩包，先解压，在解压目录执行 `python3 -m http.server 4173 --bind 127.0.0.1`，访问上述地址。不要双击 HTML，模块、Worker 等功能需要 HTTP 环境。
-- 公开仓库为 <https://github.com/CrDym/ai-tester-roadmap>，站点由 `.github/workflows/deploy-pages.yml` 在每次推送 `main` 后自动构建并部署到 GitHub Pages。公网地址为 <https://crdym.github.io/ai-tester-roadmap/>。
-- GitHub Pages 项目站点使用相对资源路径和 `#` 路由，不需要 SPA 回退规则。仓库 Pages 来源需保持为 `GitHub Actions`，并在 Pages 设置中启用 `Enforce HTTPS`。GitHub Pages 不提供可编辑的响应头或内置访问统计；当前由 Service Worker 管理离线缓存，访问统计未接入。
-- 首次打开生产版时浏览器缓存站点及约 14 MB 的 Python 依赖。缓存完成后可断网刷新，外部文档与招聘网站仍需网络。若版本没有更新，关闭全部本站标签页后重开。开发模式不注册离线缓存。
+  从软件测试、Python 自动化和大模型基础，到 RAG、Agent、AI 评测、性能、安全与测试平台，提供可运行、可验证、可离线使用的学习路径。
 
-## 学习与数据
+  [在线体验](https://crdym.github.io/ai-tester-roadmap/) · [问题反馈](https://github.com/CrDym/ai-tester-roadmap/issues) · [招聘调研](./AI测试工程师招聘与技能树.md) · [更新日志](./CHANGELOG.md)
 
-- 课程共 11 章 133 节，全部已升级为详课。每节有场景、依据、四步流程、测试表、逐课 Python 样例、面试追问、动手任务、延伸资料与笔记。
-- 310 道二选一自测含 133 道场景、133 道概念辨识、44 道补充题。面试库复用 133 道课程场景，模拟面试每轮随机 5 道，自行比对参考答案。13 项参数演示使用预设样本或公式，11 个可编辑 Python 示例运行在 Pyodide Worker，不接真实模型。只运行可信代码，25 秒超时。代码编辑和模拟面试草稿不持久化。
-- 课程和实验需手动标记完成。正确率按已答题目的最近结果计算。雷达图展示分组完成率与岗位参考轮廓，匹配分按各章完成率加权，权重由本站设定。
-- 学习进度、收藏、笔记、最近作答、项目步骤和主题保存在当前浏览器的 localStorage。打开「我的学习 → 数据备份」导出。导入会校验并询问是否覆盖。更换地址、端口、设备或清空站点数据前先导出。备份为明文，请勿写入敏感数据。
+  [![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-7c3aed?style=flat-square)](https://crdym.github.io/ai-tester-roadmap/)
+  [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white&style=flat-square)](https://react.dev/)
+  [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white&style=flat-square)](https://www.typescriptlang.org/)
+  [![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white&style=flat-square)](https://vite.dev/)
+  [![Last Commit](https://img.shields.io/github/last-commit/CrDym/ai-tester-roadmap?style=flat-square)](https://github.com/CrDym/ai-tester-roadmap/commits/main)
+</div>
 
-## 开发与复验
+![AI Tester 学习概览](docs/screenshots/home.png)
 
-使用 Node 22.22、npm 10 和 Python 3 验证。新环境先运行 npm ci，prepare 会从本地依赖复制 Pyodide 文件。运行 npm run dev 开发，npm run check 校验课程、路线、题库、实验和 Python 示例，npm run links 复核外部资料链接，npm run build 生成 dist。启动上述预览服务，安装 Playwright Chromium 与 WebKit 后运行 npm run smoke 和 npm run a11y。a11y 使用 Android/iPhone 视口与浏览器内核，不等同于实体真机。截图在 output/playwright，浏览器验证使用独立临时上下文。
+<p align="center">
+  <img src="docs/screenshots/lesson.png" alt="课程阅读器" width="72%" />
+  <img src="docs/screenshots/mobile-home.png" alt="移动端学习概览" width="24%" />
+</p>
 
-课程文件 src/course.txt 每行依次为标题、问题、正确项、干扰项、解释，以竖线分隔。src/tasks.txt 按同一顺序记录练习。src/deep.ts 记录重点课扩展，src/practice.ts 保存题库与实验，src/data.ts 管理路径、岗位、项目和资源。增删或改变章节顺序前需迁移课程编号和备份数据。首页机器人与图标为本项目 SVG 插画及 Lucide 图标。
+## 项目简介
 
-## V1.1 第一批 · 第 3 章
+**AI Tester Roadmap** 是一个面向 AI 测试岗位的静态学习站。课程围绕真实测试流程组织，每个知识点包含场景、原理、测试用例、流程拆解、Python 实验、面试追问、动手任务与学习笔记。
 
-[进入大模型基础](http://127.0.0.1:4173/#courses/3) 或访问站点的 #lesson/3.1。第 3 章的 12 节已扩写，另有 4.2、6.3 的分步解析。第 3 章内容在 src/foundations/core.ts，其余章节分别保存在基础、专项、RAG、Agent、评测、性能、安全、辅助和高级章节文件中，由 src/foundations/model.ts 按稳定课程 ID 动态加载。每节包含可切换的预设样例与输出。点击「运行代码」在本机执行。输出对比只针对当前预设，修改程序后可自行解释差异。编辑内容在离开或切换时重置，想保留的内容可写入笔记。代码运行不提交到模型服务。章节内练习不改变原实验室计数。
+项目基于招聘样本和岗位技能拆解持续更新，支持全文搜索、岗位匹配、学习路线、模拟面试、浏览器内 Python 执行，以及 Service Worker 离线访问。所有核心能力都可以在不连接业务系统和真实模型的情况下完成体验。
 
-新增命令 npm run chapter 用临时 Chromium 上下文检查第 3 章。先启动 4173 端口的构建版预览。运行时会在临时上下文写入模拟旧记录，再断网验证。详情见 TEST_REPORT.md。
+## 核心功能
 
-## V1.1 第二批 · 第 4 章
+- **完整技能树**：11 个章节、133 节详课，覆盖 AI 测试岗位的核心能力。
+- **可执行课程**：399 条测试用例对照与 387 组 Python 示例，可在浏览器内运行和核对结果。
+- **练习与评测**：310 道自测题、错题复习、模拟面试、岗位能力雷达与 12 周学习路线。
+- **实战实验**：24 项交互实验、参数演示和 3 个综合项目起步脚本。
+- **学习记录**：支持课程掌握、收藏、笔记、答题记录、项目步骤、备份导入与导出。
+- **全文搜索**：按 ⌘ K 或 Ctrl K 搜索章节、知识点、测试案例和代码解析。
+- **离线使用**：Service Worker 预缓存站点与 Python 运行环境，已访问和未访问章节均可离线打开。
+- **响应式与无障碍**：适配桌面和移动端，提供键盘导航、主题切换、跳转主内容与语义化控件。
 
-[进入大模型专项测试](http://127.0.0.1:4173/#courses/4)。从 4.1 到 4.15 可以切换 48 组 Python 样例，查看 45 条输入、预期和风险对照。课内程序使用合成数据和预先判定的标签，演示统计、定位和验收方法。它们没有自动核实外部事实，也不发送真实模型请求。学习时先根据用例预测结果，再运行程序，最后在笔记中说明哪些错误需要人工复核。
+## 课程体系
 
-课程数据位于 src/foundations/special.ts，4.2 复用了 src/deep.ts 中的原有案例。新课通过 src/foundations/model.ts 与阅读器关联。启动预览后用 npm run chapter -- 4 验证本批，npm run chapter -- 3 验证上批，npm run smoke 验证通用流程。
+| 模块 | 章节 | 内容 |
+| --- | ---: | --- |
+| 测试基础 | 2 | 软件测试基础、Python 与自动化 |
+| 大模型能力 | 2 | 大模型基础、大模型专项测试 |
+| 知识库与 Agent | 2 | RAG 知识库测试、Agent 智能体测试 |
+| 质量与工程 | 5 | AI 评测体系、性能与成本、安全与合规、AI 辅助测试、高级技术方向 |
+| 求职训练 | - | 岗位匹配、模拟面试、学习路线与实战项目 |
 
-## V1.1 第三批 · 第 5 章
-[进入 RAG 课程](http://127.0.0.1:4173/#courses/5)。14 节课的内容在 src/foundations/rag.ts，原 5.3 解析保留。用 npm run chapter -- 5 做浏览器验证。5.14 用预录数据练习复核 Ragas 指标，无需 API 或外部模型。
+招聘样本、关键词统计和岗位权重说明见 [AI 测试工程师招聘与技能树](./AI测试工程师招聘与技能树.md) 与 [`research`](./research/README.md)。
 
-## V1.1 第四批 · 第 6 章
-[进入 Agent 测试课程](http://127.0.0.1:4173/#courses/6)。16 节课位于 src/foundations/agent.ts，48 组样例覆盖计划、工具、记忆、容错、追踪和版本回放。所有服务与故障均为本地模拟，可用 npm run chapter -- 6 验证券据、断网执行和移动端布局。
+## 技术栈
 
-## V1.1 第五批 · 第 7 章
-[进入 AI 评测体系](http://127.0.0.1:4173/#courses/7)。15 节课位于 src/foundations/evaluation.ts，45 组样例覆盖指标、标注、统计区间、裁判偏差、因子对照和发布门禁。样例使用合成标签与预录结果，可运行 npm run chapter -- 7 验证离线执行。
+| 类别 | 技术 |
+| --- | --- |
+| 前端 | React 19、TypeScript、Vite 6 |
+| 样式与图标 | 原生 CSS、Lucide React |
+| 浏览器 Python | Pyodide、Web Worker |
+| 离线能力 | Service Worker、Cache Storage |
+| 本地存储 | `localStorage`、JSON 导入导出 |
+| 自动化验证 | Node.js、Playwright Chromium、Playwright WebKit |
+| 部署 | GitHub Actions、GitHub Pages |
 
-## V1.1 第六批 · 全站详课完成
-剩余 61 节分布在第 1、2、8、9、10、11 章。测试与 Python 基础位于 src/foundations/basics.ts，性能和安全位于 performance.ts、safety.ts，AI 辅助与高级方向位于 assistance.ts、advanced.ts。可分别运行 npm run chapter -- 1、2、8、9、10、11 做断网浏览器验证。
+## 快速开始
 
-## 招聘刷新与无障碍
-2026-12-16 更新招聘样本与岗位权重，原始元数据和统计口径在 research 目录，阅读版在《AI测试工程师招聘与技能树.md》。`npm run a11y` 检查 Chromium Android 与 WebKit iPhone 视口下的无障碍、横向溢出和本地 Python；Chromium 还验证 Service Worker 断网重载。实体设备测试仍需后续连接真机或云真机。
+### 环境要求
 
-## 内容审校、链接与按需分包
-内容审校记录见 research/content-audit-2026-12-16.md。`npm run links` 把确定失效、站点访问限制和连接异常分开统计；当前 0 个确定失效。阅读器打开某节课时只加载对应章节资源，打开搜索后后台载入全部详课索引；Service Worker 仍预缓存所有章节，因此未访问章节也可断网打开。生产构建主 JS 为 330.01 KB，章节包为 0.39–41.46 KB。
+- Node.js 22.22
+- npm 10
+- Python 3
+
+### 本地开发
+
+```bash
+git clone git@github.com:CrDym/ai-tester-roadmap.git
+cd ai-tester-roadmap
+npm ci
+npm run dev
+```
+
+`npm ci` 会执行 `prepare` 脚本，将 Pyodide 运行资源复制到 `public/python`。
+
+### 生产构建与预览
+
+```bash
+npm run check
+npm run build
+npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
+```
+
+打开 <http://127.0.0.1:4173/>。请通过 HTTP 服务访问站点，模块、Worker 和 Service Worker 不支持直接双击 HTML 文件运行。
+
+## 质量验证
+
+| 命令 | 检查内容 |
+| --- | --- |
+| `npm run check` | 课程、路线、题库、实验、项目任务与 Python 示例输出 |
+| `npm run build` | TypeScript 检查、Vite 生产构建与离线资源生成 |
+| `npm run links` | 外部资料地址有效性分类 |
+| `npm run smoke` | 学习记录、搜索、模拟面试、备份、离线刷新与 Python 回归 |
+| `npm run chapter -- 6` | 指定章节的断网执行、移动宽度、旧记录与深链回归 |
+| `npm run a11y` | Chromium Android 与 WebKit iPhone 视口下的无障碍、溢出与离线检查 |
+
+首次运行浏览器测试前安装 Playwright 浏览器：
+
+```bash
+npx playwright install chromium webkit
+```
+
+运行浏览器测试前，请先启动 `4173` 端口的构建版预览。完整结果见 [TEST_REPORT.md](./TEST_REPORT.md)。当前自动化测试使用模拟移动视口，不等同于实体设备测试。
+
+## 离线与本地数据
+
+学习进度保存在当前浏览器的 `localStorage` 中，存储键为 `tester-v1`。数据不会上传到服务器，不同访客和不同设备之间相互隔离。
+
+可在站点的「我的学习 → 数据备份」导出或导入 JSON 文件。更换设备、清理浏览器数据或更换访问地址前，请先导出备份。备份文件为明文，请勿保存密码或敏感信息。
+
+首次打开生产版时，浏览器会缓存站点代码与约 14 MB 的 Python 依赖。离线后仍可阅读、搜索和运行本地示例，外部资料与招聘网站需要网络连接。
+
+## 部署
+
+仓库通过 [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml) 自动部署：
+
+1. 推送到 `main` 或手动触发工作流。
+2. 运行 `npm ci`、`npm run check` 和 `npm run build`。
+3. 上传 `dist` 目录并部署到 `github-pages` 环境。
+4. 站点发布到 <https://crdym.github.io/ai-tester-roadmap/>。
+
+项目使用相对资源路径和 `#` 路由，可部署在 GitHub Pages 项目子路径下。仓库 Pages 来源需设置为 `GitHub Actions`。HTTPS 由 GitHub Pages 提供，离线缓存由站点 Service Worker 管理。
+
+## 项目结构
+
+```text
+.
+├── .github/workflows/       # GitHub Pages 自动部署
+├── docs/screenshots/        # README 展示截图
+├── public/                  # Logo、项目脚本与 Pyodide 资源
+├── research/                # 招聘样本、统计口径与审校记录
+├── src/
+│   ├── foundations/         # 133 节详课、章节阅读器与章节数据
+│   ├── course.txt           # 基础课程数据
+│   ├── practice.ts          # 题库、实验与模拟数据
+│   ├── data.ts              # 学习路线、岗位与项目
+│   └── main.tsx             # 应用入口与学习记录
+├── check.mjs                # 内容与示例输出校验
+├── smoke.mjs                # 全站浏览器回归
+├── chapter-smoke.mjs        # 章节断网回归
+├── a11y.mjs                 # 无障碍与移动视口测试
+├── link-check.mjs           # 外部链接检查
+└── TEST_REPORT.md           # 完整测试记录
+```
+
+## 项目文档
+
+- [实施记录与阶段计划](./PLAN.md)
+- [后续待办](./TODO.md)
+- [内容规划](./CONTENT_PLAN.md)
+- [测试报告](./TEST_REPORT.md)
+- [版本记录](./CHANGELOG.md)
+- [招聘样本说明](./research/README.md)
+- [内容审校记录](./research/content-audit-2026-12-16.md)
+
+## 参与贡献
+
+欢迎提交内容纠错、失效链接、体验改进和测试建议。
+
+1. 先通过 [Issues](https://github.com/CrDym/ai-tester-roadmap/issues) 描述问题或建议。
+2. Fork 仓库并从 `main` 创建分支，例如 `fix/lesson-5.3` 或 `feat/search-filter`。
+3. 修改课程内容或代码，并同步更新相关测试与文档。
+4. 提交前运行 `npm run check` 和 `npm run build`，涉及浏览器交互时补充对应回归结果。
+5. 提交 Pull Request，说明变更内容、验证方式和影响范围。
+
+课程内容修订请尽量提供来源、适用章节 ID，以及需要人工复核的边界。不要在示例或测试中加入真实密钥、个人信息、生产租户数据或未脱敏业务日志。
+
+## 使用边界
+
+- 课程实验使用合成数据、预录状态或本地计算，不连接真实大模型、企业知识库和业务系统。
+- 岗位匹配分数用于辅助制定学习计划，不代表招聘录用结论。
+- 自动测试覆盖桌面与模拟移动视口，实体 iPhone 和 Android 设备仍需单独验证。
+- GitHub Pages 当前未接入访问统计，也未配置自定义响应头。
+
+## License
+
+本仓库目前尚未添加独立的开源许可证。复用、再分发代码或接受外部贡献前，请先添加合适的 `LICENSE` 文件。
