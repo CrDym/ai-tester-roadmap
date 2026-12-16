@@ -1,0 +1,175 @@
+.guide {
+  overflow-wrap: anywhere;
+}
+.guide p {
+  line-height: 1.95;
+  margin: 14px 0;
+}
+.goal,
+.diagram,
+.solution {
+  background: var(--light);
+  border-radius: 14px;
+  padding: 17px 20px;
+  margin: 16px 0;
+}
+.goal b,
+.diagram span {
+  color: var(--violet);
+}
+.goal p {
+  margin: 4px 0 8px;
+}
+.guide small,
+.goal small {
+  color: var(--sub);
+  line-height: 1.6;
+}
+.guide h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 22px 0 12px;
+}
+.guide h2:before {
+  content: "";
+  width: 4px;
+  height: 17px;
+  background: var(--violet);
+  border-radius: 3px;
+}
+.guide blockquote {
+  font-size: 15px;
+  line-height: 1.9;
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+.steps button,
+.choices button {
+  position: relative;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 560;
+  padding: 9px;
+  background: var(--paper);
+}
+.steps button {
+  flex-direction: column;
+  text-align: center;
+}
+.steps button span {
+  font-weight: bold;
+  font-size: 12px;
+}
+.steps svg {
+  position: absolute;
+  right: -19px;
+  color: var(--muted);
+}
+.guide button[aria-pressed="true"] {
+  border-color: var(--violet);
+  color: var(--violet);
+  background: var(--pale);
+}
+.guide table {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  border-spacing: 0;
+  overflow: hidden;
+  width: 100%;
+  table-layout: fixed;
+}
+.guide td,
+.guide th {
+  padding: 12px 14px;
+  line-height: 1.65;
+  text-align: left;
+}
+.guide th {
+  background: var(--light);
+  font-weight: 600;
+  color: var(--sub);
+}
+.guide td {
+  border-top: 1px solid var(--line);
+}
+.choices,
+.jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+.guide .editor {
+  margin: 10px 0 12px;
+  min-height: 140px;
+  tab-size: 4;
+}
+.runtime pre {
+  margin: 12px 0;
+  min-width: 0;
+}
+.runtime details {
+  color: var(--sub);
+  margin: 10px 0;
+}
+.runtime details summary {
+  font-size: 14px;
+}
+.related {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
+}
+.jump {
+  display: none;
+}
+.jump button {
+  font-size: 13px;
+  color: var(--violet);
+  padding: 4px;
+}
+@media (max-width: 1200px) {
+  .jump {
+    display: flex;
+  }
+}
+@media (max-width: 650px) {
+  .goal,
+  .diagram,
+  .solution {
+    padding: 13px;
+  }
+  .steps {
+    gap: 14px;
+  }
+  .steps button {
+    padding: 7px 2px;
+    font-size: 12px;
+  }
+  .steps svg {
+    width: 12px;
+    right: -14px;
+  }
+  .guide td,
+  .guide th {
+    padding: 9px 7px;
+    font-size: 13px;
+  }
+  .guide .editor {
+    font-size: 12px;
+  }
+  .guide p {
+    font-size: 15px;
+  }
+  .choices button {
+    padding: 7px;
+  }
+}

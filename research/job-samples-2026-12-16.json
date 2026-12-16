@@ -1,0 +1,55 @@
+{
+  "as_of": "2026-12-16",
+  "platform": "猎聘",
+  "query": "AI测试工程师",
+  "scope": "全国公开搜索结果前 40 条；核查 25 个详情页；选取 21 条当前未显示暂停且含明确 AI 工作的岗位",
+  "counting": "职责、要求和加分项；每项每岗最多一次",
+  "excluded": {
+    "paused": [
+      "1986074607",
+      "81708887"
+    ],
+    "other_reviewed_without_explicit_ai_work_or_incomplete_detail": 2
+  },
+  "stats": {
+    "自动化": [20, 21],
+    "评测或评分": [19, 21],
+    "性能": [18, 21],
+    "Python": [18, 21],
+    "大模型或LLM": [17, 21],
+    "Agent或智能体": [14, 21],
+    "数据集或评测集": [13, 21],
+    "安全或合规或隐私": [13, 21],
+    "接口或API或工具调用": [12, 21],
+    "Prompt或提示词": [11, 21],
+    "CI/CD或发布流水线": [11, 21],
+    "RAG或知识库": [9, 21],
+    "平台或工具开发": [8, 21],
+    "幻觉": [7, 21],
+    "多模态或视觉": [6, 21],
+    "数据治理或标注": [5, 21]
+  },
+  "jobs": [
+    {"id":"1981271801","company":"上海赛弘众智","title":"AI Agent测试工程师","city":"北京-朝阳区","salary":"20-21k","experience":"1年以上","education":"统招本科","updated":"90天前更新"},
+    {"id":"1987229457","company":"优旦科技","title":"中级AI测试工程师（AI大模型产品方向）","city":"合肥-经开区","salary":"11-20k·13薪","experience":"3年以上","education":"统招本科","updated":"12月8日更新"},
+    {"id":"1984853747","company":"泰康养老","title":"AI测试工程师","city":"北京-朝阳区","salary":"25-35k·15薪","experience":"经验不限","education":"本科","updated":"11月25日更新"},
+    {"id":"1986998201","company":"Michael Page","title":"AI测试工程师","city":"深圳-南山区","salary":"40-70k","experience":"经验不限","education":"统招本科","updated":"12月7日更新"},
+    {"id":"82652457","company":"北京猎头","title":"AI测试工程师","city":"北京","salary":"15-25k","experience":"3-5年","education":"统招本科","updated":"12月15日更新"},
+    {"id":"1986813279","company":"领健Linkedcare","title":"AI测试工程师","city":"上海-浦东新区","salary":"20-30k","experience":"3-5年","education":"统招本科","updated":"11月18日更新"},
+    {"id":"1986999751","company":"天赋智源","title":"AI测试工程师","city":"杭州-拱墅区","salary":"15-25k","experience":"3-5年","education":"本科","updated":"11月25日更新"},
+    {"id":"1987150839","company":"南京东弘","title":"AI测试工程师","city":"南京-鼓楼区","salary":"10-14k","experience":"3年以上","education":"统招本科","updated":"今日更新"},
+    {"id":"1985976375","company":"讯兔科技","title":"AI测试工程师","city":"北京-朝阳区","salary":"20-35k","experience":"3-5年","education":"统招本科","updated":"11月20日更新"},
+    {"id":"81820373","company":"武汉猎头","title":"AI测试工程师（Base：武汉）","city":"武汉-洪山区","salary":"12-18k·14薪","experience":"3-5年","education":"本科","updated":"今日更新"},
+    {"id":"1987170329","company":"超聚变","title":"AI测试工程师（郑州）","city":"郑州-郑东新区","salary":"15-30k","experience":"5-10年","education":"本科","updated":"12月4日更新"},
+    {"id":"82699955","company":"福州猎头","title":"AI测试工程师","city":"福州","salary":"10-13k·13薪","experience":"经验不限","education":"学历不限","updated":"12月3日更新"},
+    {"id":"1984873997","company":"龙腾出行","title":"ai测试工程师(A15478)","city":"杭州-余杭区","salary":"15-25k·14薪","experience":"经验不限","education":"统招本科","updated":"10月10日更新"},
+    {"id":"1981304053","company":"重庆通用人工智能研究院","title":"AI测试工程师","city":"重庆-南岸区","salary":"12-22k·15薪","experience":"2年以上","education":"硕士","updated":"12月9日更新"},
+    {"id":"1987128089","company":"路特创新","title":"AI测试工程师（视觉算法测试）","city":"深圳-南山区","salary":"30-55k·15薪","experience":"5-10年","education":"统招本科","updated":"12月2日更新"},
+    {"id":"1987269557","company":"上海智培","title":"AI测试工程师","city":"上海-徐汇区","salary":"15-20k","experience":"3-5年","education":"统招本科","updated":"12月9日更新"},
+    {"id":"82281995","company":"深圳猎头","title":"AI测试工程师（外企，平台好）","city":"深圳-南山区","salary":"15-20k·13薪","experience":"1-3年","education":"统招本科","updated":"11月27日更新"},
+    {"id":"1983846851","company":"科大讯飞","title":"高级AI测试工程师","city":"上海-长宁区","salary":"20-30k·14薪","experience":"5年以上","education":"统招本科","updated":"90天前更新"},
+    {"id":"83023755","company":"深圳视觉猎头","title":"AI测试工程师（视觉算法测试）","city":"深圳-南山区","salary":"35-60k·16薪","experience":"5-10年","education":"本科","updated":"12月10日更新"},
+    {"id":"82916397","company":"上海金融猎头","title":"AI测试工程师","city":"上海","salary":"20-40k·15薪","experience":"5-10年","education":"统招本科","updated":"今日更新"},
+    {"id":"1986937311","company":"海尔新能源","title":"AI测试工程师","city":"青岛","salary":"15-25k","experience":"3-5年","education":"本科","updated":"11月23日更新"}
+  ]
+}
