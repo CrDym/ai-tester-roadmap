@@ -5,6 +5,11 @@
   line-height: 1.95;
   margin: 14px 0;
 }
+.guide .guide-hint {
+  margin: -4px 0 10px;
+  color: var(--sub);
+  font-size: 13px;
+}
 .goal,
 .diagram,
 .solution {
@@ -44,8 +49,23 @@
 }
 .steps {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--steps, 4), minmax(0, 1fr));
   gap: 20px;
+}
+.steps[data-steps="2"] {
+  --steps: 2;
+}
+.steps[data-steps="3"] {
+  --steps: 3;
+}
+.steps[data-steps="4"] {
+  --steps: 4;
+}
+.steps[data-steps="5"] {
+  --steps: 5;
+}
+.steps[data-steps="6"] {
+  --steps: 6;
 }
 .steps button,
 .choices button {
@@ -120,6 +140,130 @@
 .runtime details summary {
   font-size: 14px;
 }
+.reasoning-box {
+  background: var(--light);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px 20px;
+  margin: 16px 0;
+}
+.reasoning-prompt b {
+  color: var(--violet);
+}
+.reasoning-prompt p {
+  margin: 5px 0 14px;
+  font-weight: 600;
+}
+.reasoning-box textarea {
+  margin: 0 0 12px;
+  min-height: 126px;
+  background: var(--paper);
+}
+.reference-answer {
+  margin-top: 14px;
+  padding: 14px;
+  border-top: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+}
+.reference-answer > span {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--violet);
+  background: var(--pale);
+  font-size: 12px;
+  font-weight: 650;
+}
+.reference-answer p {
+  margin: 9px 0 0;
+  color: var(--ink);
+  font-size: 14px;
+}
+.reference-answer small {
+  display: block;
+  margin-top: 10px;
+  color: var(--sub);
+  line-height: 1.6;
+}
+.interview-box {
+  margin: 16px 0 18px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--light);
+}
+.interview-question {
+  padding: 16px 18px;
+  border-left: 3px solid var(--violet);
+  border-radius: 4px 12px 12px 4px;
+  background: var(--paper);
+}
+.interview-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 8px;
+}
+.interview-label span,
+.interview-label em {
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 650;
+}
+.interview-label span {
+  color: var(--violet);
+  background: var(--pale);
+}
+.interview-label em {
+  color: var(--sub);
+  background: var(--light);
+}
+.interview-question h3 {
+  margin: 0 0 7px;
+  font-size: 17px;
+  line-height: 1.55;
+}
+.interview-question a {
+  color: var(--sub);
+  font-size: 12px;
+}
+.interview-follow {
+  margin: 15px 0 0;
+}
+.interview-follow b {
+  color: var(--violet);
+  font-size: 13px;
+}
+.interview-follow p {
+  margin: 4px 0 0;
+  font-weight: 600;
+}
+.interview-tip {
+  margin: 13px 0 10px;
+  color: var(--sub);
+  font-size: 13px;
+}
+.interview-box textarea {
+  width: 100%;
+  min-height: 132px;
+  margin: 0 0 12px;
+  background: var(--paper);
+}
+.interview-answer ol {
+  margin: 9px 0 14px;
+  padding-left: 22px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.8;
+}
+.interview-answer li + li {
+  margin-top: 5px;
+}
 .related {
   display: flex;
   align-items: center;
@@ -148,6 +292,7 @@
     padding: 13px;
   }
   .steps {
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
     gap: 14px;
   }
   .steps button {
@@ -171,5 +316,14 @@
   }
   .choices button {
     padding: 7px;
+  }
+  .interview-box {
+    padding: 13px;
+  }
+  .interview-question {
+    padding: 13px;
+  }
+  .interview-question h3 {
+    font-size: 15px;
   }
 }

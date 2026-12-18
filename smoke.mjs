@@ -32,8 +32,21 @@ try {
   await p.goto(url);
   await p.waitForSelector(".hero");
   await shot("home");
+  await p.getByText("传统测试转型", { exact: true }).waitFor();
   await click("开始学习");
   await p.waitForSelector("article");
+  assert.equal(await p.getByLabel("Python 代码").count(), 0);
+  await p.getByLabel("行动、依据与缺失证据").fill("先明确口径，再列出缺失证据");
+  await click("对照参考判断");
+  await p.getByText("参考判断", { exact: true }).waitFor();
+  const interview = p.getByLabel("面试题作答：需求分析与验收标准");
+  await interview.fill(
+    "先确认测试目标和业务口径，再设计覆盖、执行回归并说明残余风险",
+  );
+  await click("对照回答框架");
+  await p.getByText("公开题回答骨架", { exact: true }).waitFor();
+  await p.locator("#interview").scrollIntoViewIfNeeded();
+  await shot("interview");
   await click("收藏");
   await p
     .getByPlaceholder("写下判断依据、验证步骤或还没想通的问题，自动保存在本机")
@@ -42,6 +55,16 @@ try {
   await p.locator(".question").first().getByText("默认采用订单总金额").click();
   await p.reload();
   await p.getByText("已掌握 · 撤销").waitFor();
+  assert.equal(
+    await p.getByLabel("行动、依据与缺失证据").inputValue(),
+    "先明确口径，再列出缺失证据",
+  );
+  assert.equal(
+    await p.getByLabel("面试题作答：需求分析与验收标准").inputValue(),
+    "先确认测试目标和业务口径，再设计覆盖、执行回归并说明残余风险",
+  );
+  await p.getByText("参考判断", { exact: true }).waitFor();
+  await p.getByText("公开题回答骨架", { exact: true }).waitFor();
   assert.equal(
     await p
       .getByPlaceholder(
@@ -63,6 +86,14 @@ try {
   await shot("tree");
   await visit("lesson/5.3");
   await shot("lesson");
+  await visit("lesson/3.2");
+  await p.getByLabel("Python 代码").waitFor();
+  await p.getByRole("button", { name: "运行代码", exact: true }).waitFor();
+  await visit("lesson/3.1");
+  assert.equal(await p.getByLabel("Python 代码").count(), 0);
+  await p.getByLabel("预测与依据").fill("最早在注意力环节丢失指代");
+  await click("对照参考推演");
+  await p.getByText("参考推演", { exact: true }).waitFor();
   await visit("path");
   for (const question of await p.locator(".diagnostic-question").all()) {
     await question.locator("button").first().click();

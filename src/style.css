@@ -610,6 +610,62 @@ main {
   padding: 5px 10px;
   border-radius: 7px;
 }
+.lab {
+  --type-color: #6751e8;
+  --type-bg: #efecff;
+}
+.simulation {
+  --type-color: #087f7a;
+  --type-bg: #e5f7f4;
+}
+.decision {
+  --type-color: #ad5c12;
+  --type-bg: #fff0dc;
+}
+.dark .lab {
+  --type-color: #b4a5ff;
+  --type-bg: #373152;
+}
+.dark .simulation {
+  --type-color: #74ded4;
+  --type-bg: #173d3c;
+}
+.dark .decision {
+  --type-color: #ffbf78;
+  --type-bg: #49351f;
+}
+.course-legend {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.course-legend-item {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--type-color);
+  border-radius: 13px;
+  background: var(--paper);
+}
+.course-legend-item span,
+.lesson-type,
+.course-kind {
+  color: var(--type-color);
+  background: var(--type-bg);
+  font-weight: 650;
+}
+.course-legend-item span {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.course-legend-item p {
+  margin-top: 8px;
+  color: var(--sub);
+  font-size: 13px;
+  line-height: 1.65;
+}
 .heading {
   margin-bottom: 22px;
 }
@@ -634,6 +690,117 @@ main {
 }
 .lessonrow small {
   white-space: nowrap;
+}
+.lesson-type {
+  flex-shrink: 0;
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.reader-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.course-kind {
+  padding: 5px 9px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+.course-brief {
+  margin: 14px 0 20px;
+  padding: 14px 16px;
+  border-left: 3px solid var(--type-color);
+  border-radius: 4px 12px 12px 4px;
+  background: var(--type-bg);
+}
+.course-brief b {
+  color: var(--type-color);
+  font-size: 13px;
+}
+.course-brief p {
+  margin-top: 4px;
+  color: var(--sub);
+  font-size: 13px;
+}
+.course-brief small {
+  display: block;
+  margin-top: 9px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.transition-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 26px;
+  align-items: center;
+  padding: 24px;
+  margin-bottom: 18px;
+  border-color: color-mix(in srgb, var(--violet) 28%, var(--line));
+  background:
+    radial-gradient(
+      circle at 8% 15%,
+      color-mix(in srgb, var(--pale) 80%, transparent),
+      transparent 42%
+    ),
+    var(--paper);
+}
+.transition-copy .tag {
+  display: inline-block;
+  color: var(--violet);
+  background: var(--pale);
+  font-weight: 650;
+}
+.transition-copy h2 {
+  margin: 10px 0 7px;
+  font-size: 20px;
+}
+.transition-copy p {
+  color: var(--sub);
+  line-height: 1.75;
+}
+.transition-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.transition-grid button {
+  position: relative;
+  min-height: 126px;
+  padding: 15px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.transition-grid button:hover {
+  border-color: var(--violet);
+  transform: translateY(-1px);
+}
+.transition-grid span {
+  color: var(--violet);
+  font-size: 11px;
+  font-weight: 700;
+}
+.transition-grid b {
+  margin-top: 8px;
+}
+.transition-grid small {
+  margin-top: 5px;
+  color: var(--sub);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.transition-grid svg {
+  position: absolute;
+  right: 12px;
+  top: 13px;
+  color: var(--muted);
 }
 .finished,
 .yes {
@@ -1135,6 +1302,16 @@ pre {
   .reader {
     grid-template-columns: 1fr;
   }
+  .transition-entry {
+    grid-template-columns: 1fr;
+  }
+  .transition-grid {
+    grid-template-columns: 1fr;
+  }
+  .transition-grid button {
+    min-height: 92px;
+    padding-right: 40px;
+  }
   .index {
     display: none;
   }
@@ -1361,6 +1538,14 @@ pre {
   }
   .diagnostic-question .actions {
     display: grid;
+  }
+}
+@media (max-width: 780px) {
+  .course-legend {
+    grid-template-columns: 1fr;
+  }
+  .lesson-type {
+    display: none;
   }
 }
 .mapgrid section {

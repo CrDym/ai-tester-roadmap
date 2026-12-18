@@ -22,13 +22,18 @@ const bundle = await build({
       },
       load(id) {
         if (id === "content-check")
-          return 'export * from "/src/foundations/model.ts";export * from "/src/data.ts";export * from "/src/practice.ts"';
+          return 'export * from "/src/foundations/model.ts";export * from "/src/foundations/courseTypes.ts";export * from "/src/foundations/interview.ts";export * from "/src/data.ts";export * from "/src/practice.ts"';
       },
     },
   ],
 });
 const {
   loadAllGuides,
+  courseTypeFor,
+  courseTypeMeta,
+  courseTypeOrder,
+  interviewFor,
+  interviewKeys,
   lessons,
   chapters,
   schedule,
@@ -42,6 +47,14 @@ const {
     Buffer.from(bundle[0].output[0].code).toString("base64")
 );
 const model = await loadAllGuides();
+assert.equal(interviewKeys().mapped.length, lessons.length);
+for (const lesson of lessons) {
+  const entry = interviewFor(lesson.id);
+  assert(entry, lesson.id + " interview");
+  assert(entry.source.title.trim(), lesson.id + " interview title");
+  assert(entry.source.url.startsWith("https://"), lesson.id + " interview url");
+  assert(entry.source.outline.length >= 2, lesson.id + " interview outline");
+}
 const tasks = readFileSync("src/tasks.txt", "utf8").trim().split("\n");
 assert.deepEqual(
   chapters.map((ch) => ch.items.length),
@@ -78,14 +91,16 @@ console.log(
 );
 assert.deepEqual(
   Object.keys(model),
-  chapters
-    .flatMap((c) => c.items)
-    .map((l) => l.id),
+  chapters.flatMap((c) => c.items).map((l) => l.id),
 );
 let runs = 0,
   batch = 0,
-  caseRows = 0;
+  caseRows = 0,
+  typeCounts = { lab: 0, simulation: 0, decision: 0 };
 for (const [id, g] of Object.entries(model)) {
+  const courseType = courseTypeFor(id);
+  assert.ok(courseType in courseTypeMeta, id + " " + courseType);
+  typeCounts[courseType]++;
   assert(
     g.goal &&
       g.before &&
@@ -98,30 +113,54 @@ for (const [id, g] of Object.entries(model)) {
     id,
   );
   assert.equal(new Set(g.related).size, 3, id);
-  assert.equal(g.flow.length, 4, id);
-  assert.equal(g.cases.length, 3, id);
-  caseRows += g.cases.length;
+  assert(
+    g.flow.length >= 2 && g.flow.length <= 6,
+    id + " flow length " + g.flow.length,
+  );
+  if (courseType !== "lab") {
+    assert.equal(g.cases.length, 0, id + " exposes cases outside lab");
+  } else {
+    assert.equal(g.cases.length, 3, id);
+    caseRows += g.cases.length;
+  }
   assert(
     g.related.every((r) => lessons.some((l) => l.id === r)),
     id,
   );
-  assert(g.variants.length >= 2, id);
-  for (const [name, input, expected] of g.variants) {
-    const code = g.code.replace("$INPUT", input);
-    assert.equal(
-      execFileSync("python3", ["-c", code], { encoding: "utf8" }).trim(),
-      expected,
-      id + " " + name,
-    );
-    runs++;
-    if (/^(1|2|8|9|10|11)\./.test(id)) batch++;
+  if (courseType === "lab") {
+    assert(g.code.trim(), id + " missing code");
+    assert(g.variants.length >= 2, id);
+    for (const [name, input, expected] of g.variants) {
+      const code = g.code.replace("$INPUT", input);
+      assert.equal(
+        execFileSync("python3", ["-c", code], { encoding: "utf8" }).trim(),
+        expected,
+        id + " " + name,
+      );
+      runs++;
+      if (/^(1|2|8|9|10|11)\./.test(id)) batch++;
+    }
+  } else {
+    assert.equal(g.code, "", id + " exposes code outside lab");
+    assert.equal(g.variants.length, 0, id + " exposes variants outside lab");
   }
 }
 console.log(
-  "Chapters 1–11: 133 guides, " +
+  "Chapters 1–11: 133 guides across " +
+    courseTypeOrder.length +
+    " course types (" +
+    courseTypeOrder.map((type) => type + " " + typeCounts[type]).join(", ") +
+    "), " +
     caseRows +
-    " test cases, " +
+    " lab test cases, " +
     runs +
-    " Python outputs verified. Final batch: " +
+    " lab Python outputs verified. Final batch: " +
     batch,
+);
+console.log(
+  "Interview references: " +
+    interviewKeys().mapped.length +
+    " lessons mapped to " +
+    interviewKeys().sources.length +
+    " curated public question sources.",
 );

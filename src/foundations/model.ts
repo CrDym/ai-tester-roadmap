@@ -1,3 +1,5 @@
+import { courseTypeFor } from "./courseTypes";
+
 export type Guide = {
   goal: string;
   before: string;
@@ -16,6 +18,22 @@ export type Guide = {
 
 type GuideLoader = () => Promise<Record<string, Guide>>;
 const cache = new Map<number, Promise<Record<string, Guide>>>();
+
+function prepareGuides(all: Record<string, Guide>) {
+  return Object.fromEntries(
+    Object.entries(all).map(([id, guide]) => [
+      id,
+      courseTypeFor(id) === "lab"
+        ? guide
+        : {
+            ...guide,
+            code: "",
+            variants: [],
+            cases: [],
+          },
+    ]),
+  ) as Record<string, Guide>;
+}
 
 function chapterPart(chapter: number, all: Record<string, Guide>) {
   return Object.fromEntries(
@@ -38,8 +56,10 @@ const loaders: Record<number, GuideLoader> = {
 };
 
 export function loadChapter(chapter: number) {
-  if (!loaders[chapter]) return Promise.reject(new Error("未知章节：" + chapter));
-  if (!cache.has(chapter)) cache.set(chapter, loaders[chapter]());
+  if (!loaders[chapter])
+    return Promise.reject(new Error("未知章节：" + chapter));
+  if (!cache.has(chapter))
+    cache.set(chapter, loaders[chapter]().then(prepareGuides));
   return cache.get(chapter)!;
 }
 

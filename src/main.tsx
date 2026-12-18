@@ -57,7 +57,18 @@ import {
 } from "./data";
 import { labs, demo, scripts, questions, bank } from "./practice";
 import { loadAllGuides, loadGuide, type Guide } from "./foundations/model";
-import { GuideBody, Contents, PythonBox, More } from "./foundations/Reader";
+import {
+  GuideBody,
+  Contents,
+  PythonBox,
+  More,
+  InterviewReference,
+} from "./foundations/Reader";
+import {
+  courseTypeFor,
+  courseTypeMeta,
+  courseTypeOrder,
+} from "./foundations/courseTypes";
 import { deep } from "./deep";
 import {
   addDays,
@@ -476,6 +487,9 @@ function App() {
         <span className="num">{l.id}</span>
       )}
       <span className="grow">{l.title}</span>
+      <span className={"lesson-type " + courseTypeFor(l.id)}>
+        {courseTypeMeta[courseTypeFor(l.id)].short}
+      </span>
       <small>
         {done(l) ? "已掌握" : s.read.includes(l.id) ? "学习中" : ""}
       </small>
@@ -523,6 +537,31 @@ function App() {
         <img src="./hero.svg" alt="AI 测试工作台与验证流程插画" />
       </div>
       {stats}
+      {s.done.length < 3 && (
+        <section className="card transition-entry">
+          <div className="transition-copy">
+            <span className="tag">传统测试转型</span>
+            <h2>你已经会做测试，接下来只需换一套对象</h2>
+            <p>
+              接口、用例、缺陷和回归能力都能继续用。先选一个熟悉入口，把断言对象从页面和接口扩展到模型、证据链与系统状态。
+            </p>
+          </div>
+          <div className="transition-grid">
+            {[
+              ["1.4", "接口契约", "从响应断言进入模型 API"],
+              ["4.2", "幻觉检测", "把“答得对不对”拆成证据"],
+              ["5.1", "RAG 检索", "沿证据链定位答案丢在哪"],
+            ].map(([id, title, desc]) => (
+              <button key={id} onClick={() => go("lesson/" + id)}>
+                <span>{id}</span>
+                <b>{title}</b>
+                <small>{desc}</small>
+                <ArrowRight size={16} />
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
       <section className="card today-card">
         <div className="row title">
           <div>
@@ -544,7 +583,9 @@ function App() {
             <BookOpen size={20} />
             <span>
               <b>学习下一课</b>
-              <small>{next.title}</small>
+              <small>
+                {next.title} · {courseTypeMeta[courseTypeFor(next.id)].short}
+              </small>
             </span>
             <ArrowRight size={17} />
           </button>
@@ -632,8 +673,16 @@ function App() {
     <>
       <Heading
         title="课程中心"
-        sub="11 个模块 · 133 个知识点，按业务场景练习测试判断。"
+        sub="11 个模块 · 133 个知识点，按知识目标选择实验、推演或决策练习。"
       />
+      <div className="course-legend">
+        {courseTypeOrder.map((type) => (
+          <div className={`course-legend-item ${type}`} key={type}>
+            <span>{courseTypeMeta[type].label}</span>
+            <p>{courseTypeMeta[type].description}</p>
+          </div>
+        ))}
+      </div>
       {chapters.map(({ c, items, desc }) => (
         <section key={c} className="card course">
           {chapterRow(c)}
@@ -661,7 +710,9 @@ function App() {
   function reader(l: Lesson) {
     const { c, id, title, why, q, a, b } = l,
       ch = chapters[c],
-      idx = lessons.indexOf(l);
+      idx = lessons.indexOf(l),
+      type = courseTypeFor(id),
+      typeMeta = courseTypeMeta[type];
     const guide = guides[id];
     return (
       <>
@@ -693,9 +744,12 @@ function App() {
           </aside>
           <article className="card pad">
             <div className="row">
-              <span className="tag">
-                {prior(c)} · {id}
-              </span>
+              <div className="reader-meta">
+                <span className={`course-kind ${type}`}>{typeMeta.label}</span>
+                <span className="tag">
+                  {prior(c)} · {id}
+                </span>
+              </div>
               <button className="text" onClick={() => flip("stars", id)}>
                 <Bookmark
                   size={17}
@@ -705,9 +759,15 @@ function App() {
               </button>
             </div>
             <h1>{title}</h1>
+            <div className={`course-brief ${type}`}>
+              <b>本节学习方式 · {typeMeta.label}</b>
+              <p>{typeMeta.description}</p>
+              <small>完成标准 · {typeMeta.outcome}</small>
+            </div>
             {guide ? (
               <GuideBody
                 g={guide}
+                lesson={l}
                 draftPrefix={"lesson/" + id}
                 drafts={s.drafts}
                 saveDraft={saveDraft}
@@ -732,37 +792,45 @@ function App() {
             )}
             <h2 id="exercise">课后自测</h2>
             {quiz(l)}
+            <h2 id="interview">面试参考</h2>
+            <InterviewReference
+              lesson={l}
+              guide={guide}
+              draft={s.drafts[`lesson/${id}:interview`]}
+              onDraft={(change) => saveDraft(`lesson/${id}:interview`, change)}
+            />
             <details>
-              <summary>面试参考与易错点</summary>
-              <p>
-                {a}。{why}
-              </p>
-              <p>常见误区 · {b}</p>
-              {guide && (
-                <>
-                  <h3>追问 · {guide.follow[0]}</h3>
-                  <p>{guide.follow[1]}</p>
-                </>
-              )}
+              <summary>常见误区</summary>
+              <p>{b}</p>
             </details>
-            <h2 id="try">动手验证</h2>
+            <h2 id="try">{typeMeta.taskLabel}</h2>
             <p>{taskList[idx]}</p>
             {guide && <More g={guide} />}
-            <p className="muted">
-              把输入、预期、实际结果和判断依据写进笔记。以下为本章配套实验。
-            </p>
-            <div className="actions">
-              {[c, c + 13].map((i) => (
-                <button
-                  key={i}
-                  className="soft"
-                  onClick={() => go("labs/" + i)}
-                >
-                  {i < 13 ? labs[i][0] : scripts[c][0]}
-                  <ArrowUpRight size={16} />
-                </button>
-              ))}
-            </div>
+            {type === "lab" ? (
+              <>
+                <p className="muted">
+                  把输入、预期、实际结果和判断依据写进笔记。以下为本章配套实验。
+                </p>
+                <div className="actions">
+                  {[c, c + 13].map((i) => (
+                    <button
+                      key={i}
+                      className="soft"
+                      onClick={() => go("labs/" + i)}
+                    >
+                      {i < 13 ? labs[i][0] : scripts[c][0]}
+                      <ArrowUpRight size={16} />
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="muted">
+                {type === "decision"
+                  ? "把判断前提、支持证据、未确认项和复盘结论写进笔记。"
+                  : "把参与对象、状态变化、关键依据和失败信号写进笔记。"}
+              </p>
+            )}
             {!guide && (
               <div className="references">
                 延伸阅读　
@@ -820,7 +888,7 @@ function App() {
           </article>
           <aside className="outline">
             <h3>本节目录</h3>
-            <Contents rich={!!guide} />
+            <Contents rich={!!guide} type={type} />
           </aside>
         </div>
       </>

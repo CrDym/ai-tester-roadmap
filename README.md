@@ -1,19 +1,20 @@
 <div align="center">
   <img src="public/logo.svg" alt="AI Tester logo" width="88" />
 
-  # AI Tester Roadmap
+# AI Tester Roadmap
 
-  **面向 AI 测试工程师的系统化学习网站**
+**面向 AI 测试工程师的系统化学习网站**
 
-  从软件测试、Python 自动化和大模型基础，到 RAG、Agent、AI 评测、性能、安全与测试平台，提供可运行、可验证、可离线使用的学习路径。
+从软件测试、Python 自动化和大模型基础，到 RAG、Agent、AI 评测、性能、安全与测试平台，提供可运行、可验证、可离线使用的学习路径。
 
-  [在线体验](https://crdym.github.io/ai-tester-roadmap/) · [问题反馈](https://github.com/CrDym/ai-tester-roadmap/issues) · [招聘调研](./AI测试工程师招聘与技能树.md) · [更新日志](./CHANGELOG.md)
+[在线体验](https://crdym.github.io/ai-tester-roadmap/) · [问题反馈](https://github.com/CrDym/ai-tester-roadmap/issues) · [招聘调研](./AI测试工程师招聘与技能树.md) · [更新日志](./CHANGELOG.md)
 
-  [![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-7c3aed?style=flat-square)](https://crdym.github.io/ai-tester-roadmap/)
-  [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white&style=flat-square)](https://react.dev/)
-  [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white&style=flat-square)](https://www.typescriptlang.org/)
-  [![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white&style=flat-square)](https://vite.dev/)
-  [![Last Commit](https://img.shields.io/github/last-commit/CrDym/ai-tester-roadmap?style=flat-square)](https://github.com/CrDym/ai-tester-roadmap/commits/main)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-7c3aed?style=flat-square)](https://crdym.github.io/ai-tester-roadmap/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white&style=flat-square)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white&style=flat-square)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white&style=flat-square)](https://vite.dev/)
+[![Last Commit](https://img.shields.io/github/last-commit/CrDym/ai-tester-roadmap?style=flat-square)](https://github.com/CrDym/ai-tester-roadmap/commits/main)
+
 </div>
 
 ![AI Tester 学习概览](docs/screenshots/home.png)
@@ -25,17 +26,20 @@
 
 ## 项目简介
 
-**AI Tester Roadmap** 是一个面向 AI 测试岗位的静态学习站。课程围绕真实测试流程组织，每个知识点包含场景、原理、测试用例、流程拆解、Python 实验、面试追问、动手任务与学习笔记。
+**AI Tester Roadmap** 是一个面向 AI 测试岗位的静态学习站。课程围绕真实测试流程组织，按知识目标分为技术实验、系统推演和场景决策三类，每节包含场景、原理、类型专属练习、课后自测、面试参考、应用任务与学习笔记。
 
 项目基于招聘样本和岗位技能拆解持续更新，支持全文搜索、岗位匹配、学习路线、模拟面试、浏览器内 Python 执行，以及 Service Worker 离线访问。所有核心能力都可以在不连接业务系统和真实模型的情况下完成体验。
 
 ## 核心功能
 
 - **完整技能树**：11 个章节、133 节详课，覆盖 AI 测试岗位的核心能力。
-- **可执行课程**：399 条测试用例对照与 387 组 Python 示例，可在浏览器内运行和核对结果。
+- **分层课程类型**：71 节技术实验课、32 节系统推演课与 30 节场景决策课；非计算类概念不再强制配置 Python 实验。
+- **按需实践**：71 节技术实验课提供 209 组浏览器可运行的 Python 示例和 213 条测试用例；系统推演课通过预测与解释验证理解，场景决策课通过书面论证与参考判断对照验证取舍。
+- **面试参考**：133 节均关联公开面试题源，可直接作答并对照回答骨架与场景追问；直接题目和延伸关联会分别标注。
 - **练习与评测**：310 道自测题、错题与间隔复习、可续练的模拟面试、岗位能力雷达。
 - **实战实验**：24 项交互实验、参数演示和 3 个综合项目起步脚本。
 - **个性化路线**：能力诊断、基础预设、起止日期和每周投入共同决定剩余节奏，已掌握课程自动跳过。
+- **转型入口**：传统功能、接口或自动化测试工程师可从接口契约、幻觉检测和 RAG 检索切入。
 - **学习记录**：保存课程掌握、收藏、笔记、代码草稿、运行结果、面试回答、每日学习时长与项目步骤。
 - **数据保护**：旧记录自动迁移，异常记录不会被空进度覆盖；备份包含导出时间、差异比较与到期提醒。
 - **全文搜索**：按 ⌘ K 或 Ctrl K 搜索章节、知识点、测试案例和代码解析。
@@ -44,27 +48,27 @@
 
 ## 课程体系
 
-| 模块 | 章节 | 内容 |
-| --- | ---: | --- |
-| 测试基础 | 2 | 软件测试基础、Python 与自动化 |
-| 大模型能力 | 2 | 大模型基础、大模型专项测试 |
-| 知识库与 Agent | 2 | RAG 知识库测试、Agent 智能体测试 |
-| 质量与工程 | 5 | AI 评测体系、性能与成本、安全与合规、AI 辅助测试、高级技术方向 |
-| 求职训练 | - | 岗位匹配、模拟面试、学习路线与实战项目 |
+| 模块           | 章节 | 内容                                                           |
+| -------------- | ---: | -------------------------------------------------------------- |
+| 测试基础       |    2 | 软件测试基础、Python 与自动化                                  |
+| 大模型能力     |    2 | 大模型基础、大模型专项测试                                     |
+| 知识库与 Agent |    2 | RAG 知识库测试、Agent 智能体测试                               |
+| 质量与工程     |    5 | AI 评测体系、性能与成本、安全与合规、AI 辅助测试、高级技术方向 |
+| 求职训练       |    - | 岗位匹配、模拟面试、学习路线与实战项目                         |
 
 招聘样本、关键词统计和岗位权重说明见 [AI 测试工程师招聘与技能树](./AI测试工程师招聘与技能树.md) 与 [`research`](./research/README.md)。
 
 ## 技术栈
 
-| 类别 | 技术 |
-| --- | --- |
-| 前端 | React 19、TypeScript、Vite 6 |
-| 样式与图标 | 原生 CSS、Lucide React |
-| 浏览器 Python | Pyodide、Web Worker |
-| 离线能力 | Service Worker、Cache Storage |
-| 本地存储 | `localStorage`、JSON 导入导出 |
-| 自动化验证 | Node.js、Playwright Chromium、Playwright WebKit |
-| 部署 | GitHub Actions、GitHub Pages |
+| 类别          | 技术                                            |
+| ------------- | ----------------------------------------------- |
+| 前端          | React 19、TypeScript、Vite 6                    |
+| 样式与图标    | 原生 CSS、Lucide React                          |
+| 浏览器 Python | Pyodide、Web Worker                             |
+| 离线能力      | Service Worker、Cache Storage                   |
+| 本地存储      | `localStorage`、JSON 导入导出                   |
+| 自动化验证    | Node.js、Playwright Chromium、Playwright WebKit |
+| 部署          | GitHub Actions、GitHub Pages                    |
 
 ## 快速开始
 
@@ -97,14 +101,14 @@ npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
 
 ## 质量验证
 
-| 命令 | 检查内容 |
-| --- | --- |
-| `npm run check` | 课程、路线、题库、实验、项目任务与 Python 示例输出 |
-| `npm run build` | TypeScript 检查、Vite 生产构建与离线资源生成 |
-| `npm run links` | 外部资料地址有效性分类 |
-| `npm run smoke` | 迁移与异常保护、间隔复习、草稿、面试、路线诊断、备份、离线与 Python 回归 |
-| `npm run chapter -- 6` | 指定章节的断网执行、移动宽度、旧记录与深链回归 |
-| `npm run a11y` | Chromium Android 与 WebKit iPhone 视口下的无障碍、溢出与离线检查 |
+| 命令                   | 检查内容                                                                 |
+| ---------------------- | ------------------------------------------------------------------------ |
+| `npm run check`        | 课程、路线、题库、实验、项目任务与 Python 示例输出                       |
+| `npm run build`        | TypeScript 检查、Vite 生产构建与离线资源生成                             |
+| `npm run links`        | 外部资料地址有效性分类                                                   |
+| `npm run smoke`        | 迁移与异常保护、间隔复习、草稿、面试、路线诊断、备份、离线与 Python 回归 |
+| `npm run chapter -- 6` | 指定章节的断网执行、移动宽度、旧记录与深链回归                           |
+| `npm run a11y`         | Chromium Android 与 WebKit iPhone 视口下的无障碍、溢出与离线检查         |
 
 首次运行浏览器测试前安装 Playwright 浏览器：
 
