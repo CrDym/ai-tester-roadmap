@@ -520,7 +520,7 @@ function App() {
             </button>
           </div>
         </div>
-        <img src="./hero.svg" alt="坐在书本上挥手的学习机器人" />
+        <img src="./hero.svg" alt="AI 测试工作台与验证流程插画" />
       </div>
       {stats}
       <section className="card today-card">
@@ -1093,7 +1093,9 @@ function App() {
       <aside className="side">
         <button className="brand" onClick={() => go("home")}>
           <img src="./logo.svg" width="36" alt="" />
-          AI Tester
+          <span className="brand-copy">
+            <strong>AI Tester</strong>
+          </span>
         </button>
         <nav>
           {nav.map((t, i) => {
@@ -1161,7 +1163,7 @@ function App() {
             title="我的学习"
             onClick={() => go("me")}
           >
-            <img src="./hero.svg" alt="" />
+            <img src="./avatar.svg" alt="" />
           </button>
         </header>
         <main id="main" tabIndex={-1} data-route={hash} key={hash}>
