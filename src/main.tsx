@@ -41,6 +41,10 @@ import {
   BookOpenCheck,
   ChartPie,
   CalendarDays,
+  Clock3,
+  Flag,
+  ShieldAlert,
+  RefreshCw,
 } from "lucide-react";
 import {
   chapters,
@@ -48,19 +52,36 @@ import {
   Lesson,
   roles,
   weights,
-  weeks,
-  schedule,
   tools,
   projects,
 } from "./data";
 import { labs, demo, scripts, questions, bank } from "./practice";
-import {
-  loadAllGuides,
-  loadGuide,
-  type Guide,
-} from "./foundations/model";
+import { loadAllGuides, loadGuide, type Guide } from "./foundations/model";
 import { GuideBody, Contents, PythonBox, More } from "./foundations/Reader";
 import { deep } from "./deep";
+import {
+  addDays,
+  baselineFromDiagnostic,
+  blankStore,
+  buildAdaptivePlan,
+  daysBetween,
+  diagnosticQuestions,
+  diagnosticResult,
+  loadStore,
+  localDate,
+  nextReview,
+  parseBackup,
+  saveStore,
+  studyStreak,
+  touchActivity,
+  type AdaptivePlan,
+  type CodeDraft,
+  type MockRound,
+  type PlanBaseline,
+  type StorageIssue,
+  type Store,
+  type StudyPlan,
+} from "./learning";
 import report from "../AI测试工程师招聘与技能树.md?raw";
 import tasks from "./tasks.txt?raw";
 import "./style.css";
@@ -123,59 +144,6 @@ const routes = [
 ];
 const fmt = (n: number) => String(n).padStart(2, "0");
 const pc = (a: number, b: number) => (b ? Math.round((100 * a) / b) : 0);
-const blank = {
-  done: [] as string[],
-  read: [] as string[],
-  stars: [] as string[],
-  practice: [] as string[],
-  tasks: [] as string[],
-  notes: {} as Record<string, string>,
-  answers: {} as Record<string, string>,
-  role: 0,
-  dark: false,
-};
-type Store = typeof blank;
-function validate(s: Store) {
-  const ids = lessons.map((l) => l.id);
-  for (const k of ["done", "read", "stars", "practice", "tasks"] as const) {
-    const valid =
-      k === "practice"
-        ? Array.from({ length: 24 }, (_, i) => String(i))
-        : k === "tasks"
-          ? projects.flatMap((p, i) => p.slice(2).map((_, j) => i + "-" + j))
-          : ids;
-    if (
-      !Array.isArray(s[k]) ||
-      s[k].some((v) => !valid.includes(v)) ||
-      new Set(s[k]).size !== s[k].length
-    )
-      throw Error();
-  }
-  if (
-    !Number.isInteger(s.role) ||
-    !roles[s.role] ||
-    typeof s.dark !== "boolean" ||
-    [s.answers, s.notes].some(
-      (o) => !o || typeof o !== "object" || Array.isArray(o),
-    ) ||
-    Object.entries(s.notes).some(
-      ([k, v]) => !ids.includes(k) || typeof v !== "string",
-    ) ||
-    Object.entries(s.answers).some(
-      ([k, v]) => !bank.some((q) => q.key === k && [q.a, q.b].includes(v)),
-    )
-  )
-    throw Error();
-  return s;
-}
-const key = "tester-v1";
-function read() {
-  try {
-    return validate(JSON.parse(localStorage.getItem(key) || ""));
-  } catch {
-    return blank;
-  }
-}
 const go = (path: string) => {
   location.hash = path;
 };
@@ -205,7 +173,11 @@ function Heading({ title, sub }: { title: string; sub?: string }) {
   );
 }
 function App() {
-  const [s, set] = useState(read),
+  const [loaded] = useState(loadStore),
+    [s, set] = useState(loaded.store),
+    [storageIssue, setStorageIssue] = useState<StorageIssue | undefined>(
+      loaded.issue,
+    ),
     [hash, setHash] = useState(location.hash.slice(1)),
     [search, open] = useState(false),
     [query, filter] = useState(""),
@@ -216,26 +188,95 @@ function App() {
     [searchIndex, setSearchIndex] = useState<Record<string, string>>({}),
     [searchIndexState, setSearchIndexState] = useState<
       "idle" | "loading" | "ready" | "error"
-    >("idle");
+    >("idle"),
+    lastInputAt = useRef(Date.now());
   const change = (v: Partial<Store>) => set((prev) => ({ ...prev, ...v }));
   const flip = (k: "done" | "stars" | "practice" | "tasks", id: string) =>
-    change({
-      [k]: s[k].includes(id) ? s[k].filter((x) => x !== id) : [...s[k], id],
+    set((prev) => {
+      const present = prev[k].includes(id);
+      return {
+        ...prev,
+        [k]: present ? prev[k].filter((item) => item !== id) : [...prev[k], id],
+        activity:
+          k === "practice" && !present
+            ? touchActivity(prev.activity, { labId: id })
+            : prev.activity,
+      };
+    });
+  const saveDraft = (draftKey: string, patch: Partial<CodeDraft>) =>
+    set((prev) => {
+      const current = prev.drafts[draftKey] || {
+        code: "",
+        output: "",
+        ranAt: "",
+        durationMs: 0,
+        passed: null,
+      };
+      return {
+        ...prev,
+        drafts: {
+          ...prev.drafts,
+          [draftKey]: { ...current, ...patch },
+        },
+      };
+    });
+  const answerQuestion = (questionKey: string, answer: string) =>
+    set((prev) => {
+      const question = bank.find((item) => item.key === questionKey)!;
+      const correct = answer === question.a;
+      return {
+        ...prev,
+        answers: { ...prev.answers, [questionKey]: answer },
+        review: {
+          ...prev.review,
+          [questionKey]: nextReview(prev.review[questionKey], correct),
+        },
+        activity: touchActivity(prev.activity, { review: true }),
+      };
     });
   const [page = "home", param] = hash.split("/"),
     current = lessons.find((l) => l.id === param);
   const section = page === "lesson" ? 2 : Math.max(0, routes.indexOf(page));
   const done = (l: Lesson) => s.done.includes(l.id),
     rate = (list: Lesson[]) => pc(list.filter(done).length, list.length);
+  const adaptive = buildAdaptivePlan(s);
+  const plannedLessons = adaptive.weeks.flatMap((item) => item.lessons);
   const last = s.read
     .map((id) => lessons.find((l) => l.id === id)!)
-    .find((l) => !done(l));
-  const next = last || schedule.flat().find((l) => !done(l)) || lessons[0];
+    .find((l) => plannedLessons.some((item) => item.id === l.id));
+  const next =
+    last ||
+    plannedLessons[0] ||
+    lessons.find((lesson) => !done(lesson)) ||
+    lessons[0];
   const wrong = bank.filter(
       (q) => s.answers[q.key] && s.answers[q.key] !== q.a,
     ),
     attempts = Object.keys(s.answers).length;
-  const week = schedule.findIndex((g) => g.includes(next)) + 1;
+  const today = localDate();
+  const todayActivity = s.activity[today];
+  const dueQuestions = bank.filter((question) => {
+    const review = s.review[question.key];
+    return review && review.due <= today;
+  });
+  const streak = studyStreak(s.activity);
+  const nextLab = Array.from({ length: 24 }, (_, index) => index).find(
+    (index) => !s.practice.includes(String(index)),
+  );
+  const hasLearningData =
+    s.done.length > 0 ||
+    Object.keys(s.answers).length > 0 ||
+    Object.keys(s.drafts).length > 0;
+  const backupOld =
+    hasLearningData &&
+    (!s.backupAt || daysBetween(localDate(new Date(s.backupAt)), today) >= 14);
+  const week =
+    Math.max(
+      0,
+      adaptive.weeks.findIndex((item) =>
+        item.lessons.some((lesson) => lesson.id === next.id),
+      ),
+    ) + 1;
   const match = weights[s.role].reduce(
     (a, w, i) => a + (w * rate(chapters[i].items)) / 100,
     0,
@@ -285,13 +326,42 @@ function App() {
       });
   }, [search, searchIndexState]);
   useEffect(() => {
+    if (storageIssue) return;
     try {
-      localStorage.setItem(key, JSON.stringify(s));
+      saveStore(s);
     } catch {
       warn("浏览器未能保存记录，请前往我的学习导出备份。");
     }
     document.documentElement.classList.toggle("dark", s.dark);
-  }, [s]);
+  }, [s, storageIssue]);
+  useEffect(() => {
+    const active = () => {
+      lastInputAt.current = Date.now();
+    };
+    const events: (keyof WindowEventMap)[] = [
+      "pointerdown",
+      "keydown",
+      "scroll",
+      "touchstart",
+    ];
+    events.forEach((event) =>
+      window.addEventListener(event, active, { passive: true }),
+    );
+    const timer = window.setInterval(() => {
+      if (
+        document.visibilityState === "visible" &&
+        Date.now() - lastInputAt.current < 120000
+      )
+        set((prev) => ({
+          ...prev,
+          activity: touchActivity(prev.activity, { seconds: 15 }),
+        }));
+    }, 15000);
+    return () => {
+      events.forEach((event) => window.removeEventListener(event, active));
+      window.clearInterval(timer);
+    };
+  }, []);
   useEffect(() => {
     const route = () => {
       setHash(location.hash.slice(1));
@@ -319,7 +389,11 @@ function App() {
   useEffect(() => {
     document.title = (current?.title || nav[section]) + " · AI Tester";
     if (page === "lesson" && current)
-      change({ read: [current.id, ...s.read.filter((x) => x !== current.id)] });
+      set((prev) => ({
+        ...prev,
+        read: [current.id, ...prev.read.filter((id) => id !== current.id)],
+        activity: touchActivity(prev.activity, { lessonId: current.id }),
+      }));
   }, [hash]);
   const quiz = (l: Lesson, onlyWrong = false) => (
     <Quiz
@@ -328,7 +402,7 @@ function App() {
         (q) => !onlyWrong || wrong.some((w) => w.key === q.key),
       )}
       s={s}
-      answer={(k, v) => change({ answers: { ...s.answers, [k]: v } })}
+      answer={answerQuestion}
     />
   );
   const stats = (
@@ -449,6 +523,70 @@ function App() {
         <img src="./hero.svg" alt="坐在书本上挥手的学习机器人" />
       </div>
       {stats}
+      <section className="card today-card">
+        <div className="row title">
+          <div>
+            <h2>今天学什么</h2>
+            <p>
+              已连续学习 {streak} 天 · 今天已安排{" "}
+              {(todayActivity?.lessons.length || 0) +
+                (todayActivity?.reviews || 0) +
+                (todayActivity?.labs.length || 0)}{" "}
+              项
+            </p>
+          </div>
+          <span className="tag">
+            今日 {Math.round((todayActivity?.seconds || 0) / 60)} 分钟
+          </span>
+        </div>
+        <div className="today-grid">
+          <button onClick={() => go(link(next))}>
+            <BookOpen size={20} />
+            <span>
+              <b>学习下一课</b>
+              <small>{next.title}</small>
+            </span>
+            <ArrowRight size={17} />
+          </button>
+          <button onClick={() => go("me/due")}>
+            <RefreshCw size={20} />
+            <span>
+              <b>{dueQuestions.length ? "完成今日复习" : "复习队列已清空"}</b>
+              <small>
+                {dueQuestions.length
+                  ? `${dueQuestions.length} 道题已到复习时间`
+                  : "答完课程题后，这里会自动安排间隔复习"}
+              </small>
+            </span>
+            <ArrowRight size={17} />
+          </button>
+          <button
+            onClick={() =>
+              go(nextLab === undefined ? "labs/projects" : `labs/${nextLab}`)
+            }
+          >
+            <FlaskConical size={20} />
+            <span>
+              <b>{nextLab === undefined ? "完成综合项目" : "做一项实验"}</b>
+              <small>
+                {nextLab === undefined
+                  ? "用三个项目检查综合能力"
+                  : nextLab >= 13
+                    ? scripts[nextLab - 13][0]
+                    : labs[nextLab][0]}
+              </small>
+            </span>
+            <ArrowRight size={17} />
+          </button>
+        </div>
+        {backupOld && (
+          <button className="backup-reminder" onClick={() => go("me/backup")}>
+            <ShieldAlert size={17} />
+            已经较长时间没有备份本地学习记录，前往数据备份
+            <ArrowRight size={16} />
+          </button>
+        )}
+      </section>
       <div className="columns">
         <section className="card">
           <div className="row title">
@@ -473,11 +611,16 @@ function App() {
           <section className="card plan">
             <div className="row">
               <h2>学习计划</h2>
-              <span className="tag">第 {week} / 12 周</span>
+              <span className="tag">
+                {adaptive.weeks.length
+                  ? `第 ${week || 1} / ${adaptive.weeks.length} 周`
+                  : "当前路线已完成"}
+              </span>
             </div>
-            <button className="row" onClick={() => go("path/" + week)}>
+            <button className="row" onClick={() => go("path/" + (week || 1))}>
               <CalendarDays size={19} />
-              {weeks[week - 1]}
+              {adaptive.weeks[Math.max(0, week - 1)]?.title ||
+                "查看剩余学习计划"}
               <ChevronRight size={16} />
             </button>
           </section>
@@ -563,7 +706,12 @@ function App() {
             </div>
             <h1>{title}</h1>
             {guide ? (
-              <GuideBody g={guide} />
+              <GuideBody
+                g={guide}
+                draftPrefix={"lesson/" + id}
+                drafts={s.drafts}
+                saveDraft={saveDraft}
+              />
             ) : (
               <>
                 <p className="lead">
@@ -681,28 +829,53 @@ function App() {
   const path = (
     <>
       <Heading
-        title="12 周学习路线"
-        sub="每周按顺序完成课程和测验，最后用三个综合项目检验能力。"
+        title="个性化学习路线"
+        sub="先做能力诊断，再按目标岗位、每周时间和当前进度自动重排剩余课程。"
       />
-      {schedule.map((group, i) => (
+      <PlanPanel
+        plan={s.plan}
+        role={s.role}
+        adaptive={adaptive}
+        setPlan={(plan) => change({ plan })}
+      />
+      {!adaptive.weeks.length && (
+        <section className="card pad">
+          <h2>当前路线已经完成</h2>
+          <p>可以重新诊断、调整目标日期，或前往错题和综合项目继续巩固。</p>
+          <button className="primary" onClick={() => go("labs/projects")}>
+            前往综合项目
+          </button>
+        </section>
+      )}
+      {adaptive.weeks.map((item, i) => (
         <details
           className="card week"
           key={i}
           open={String(i + 1) === param || (!param && week === i + 1)}
         >
           <summary>
-            第 {fmt(i + 1)} 周　{weeks[i]} <small>{rate(group)}%</small>
+            第 {fmt(i + 1)} 周　{item.title}{" "}
+            <small>
+              {Math.round(item.minutes / 6) / 10} 小时 · {rate(item.lessons)}%
+            </small>
           </summary>
-          {group.map(lessonRow)}
+          <p className="week-date">
+            {item.startDate} 至 {item.endDate}
+          </p>
+          {item.lessons.map(lessonRow)}
           <button
             className="text"
             onClick={() =>
-              go(i === 11 ? "labs/projects" : "labs/" + group[0].c)
+              go(
+                i === adaptive.weeks.length - 1
+                  ? "labs/projects"
+                  : "labs/" + item.lessons[0].c,
+              )
             }
           >
-            {i === 11
+            {i === adaptive.weeks.length - 1
               ? "提交阶段自评 · 综合项目"
-              : "阶段练习 · " + labs[group[0].c][0]}{" "}
+              : "阶段练习 · " + labs[item.lessons[0].c][0]}{" "}
             →
           </button>
         </details>
@@ -721,16 +894,37 @@ function App() {
           "最近学习",
           "收藏",
           "笔记",
+          "今日复习 · " + dueQuestions.length,
           "错题本 · " + wrong.length,
           "数据备份",
         ]}
-        values={["", "stars", "notes", "review", "backup"]}
+        values={["", "stars", "notes", "due", "review", "backup"]}
         base="me"
         active={param}
       />
       <section className="card pad">
         {param === "backup" ? (
-          <Backup s={s} set={set} />
+          <Backup s={s} set={set} recover={() => setStorageIssue(undefined)} />
+        ) : param === "due" ? (
+          <>
+            <h2>今日复习 · {dueQuestions.length} 道</h2>
+            <p>
+              答对后按 1、3、7、14、30、60
+              天逐步延长复习间隔，答错会在次日重新出现。
+            </p>
+            {!dueQuestions.length ? (
+              <p>
+                今天没有到期题目。完成课程自测后，系统会自动安排下一次复习。
+              </p>
+            ) : (
+              <Quiz
+                key="due"
+                list={dueQuestions}
+                s={s}
+                answer={answerQuestion}
+              />
+            )}
+          </>
         ) : param === "review" ? (
           <>
             <h2>
@@ -780,7 +974,12 @@ function App() {
         active={param}
       />
       {param === "bank" || param === "mock" ? (
-        <Interview key={param} mock={param === "mock"} />
+        <Interview
+          key={param}
+          mock={param === "mock"}
+          s={s}
+          setMock={(mock) => change({ mock })}
+        />
       ) : param === "sample" ? (
         <Samples />
       ) : param === "cv" ? (
@@ -845,7 +1044,7 @@ function App() {
     ) : page === "lesson" && current ? (
       reader(current)
     ) : page === "labs" ? (
-      <Labs key={param} s={s} flip={flip} param={param} />
+      <Labs key={param} s={s} flip={flip} param={param} saveDraft={saveDraft} />
     ) : page === "path" ? (
       path
     ) : page === "me" ? (
@@ -967,7 +1166,19 @@ function App() {
         </header>
         <main id="main" tabIndex={-1} data-route={hash} key={hash}>
           {error && <p role="alert">{error}</p>}
-          {content}
+          {storageIssue ? (
+            <StorageAlert
+              issue={storageIssue}
+              onReset={() => {
+                localStorage.removeItem(storageIssue.source);
+                set(blankStore());
+                setStorageIssue(undefined);
+                warn("");
+              }}
+            />
+          ) : (
+            content
+          )}
         </main>
       </div>
       {search && (
@@ -1058,6 +1269,293 @@ function Tabs({
         </button>
       ))}
     </div>
+  );
+}
+function StorageAlert({
+  issue,
+  onReset,
+}: {
+  issue: StorageIssue;
+  onReset: () => void;
+}) {
+  const downloadRaw = () => {
+    const a = document.createElement("a");
+    a.download =
+      "AI-Tester-recovery-" +
+      new Date().toISOString().replace(/[:.]/g, "-") +
+      ".json";
+    a.href = URL.createObjectURL(
+      new Blob([issue.raw], { type: "application/json" }),
+    );
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  };
+  return (
+    <section className="card pad storage-alert" role="alert">
+      <ShieldAlert size={34} />
+      <h1>学习记录已保护</h1>
+      <p>{issue.message}</p>
+      <p>
+        请先下载原始记录保存。之后可以重置为空白记录，再从“我的学习 →
+        数据备份”导入之前的有效备份。
+      </p>
+      <div className="actions">
+        <button className="primary" onClick={downloadRaw}>
+          <Download size={16} />
+          下载原始记录
+        </button>
+        <button
+          className="soft danger"
+          onClick={() => {
+            if (
+              confirm(
+                "已下载原始记录吗？确认后将移除当前异常数据并以空白记录启动。",
+              )
+            )
+              onReset();
+          }}
+        >
+          重置为空白记录
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function PlanPanel({
+  plan,
+  role,
+  adaptive,
+  setPlan,
+}: {
+  plan: StudyPlan;
+  role: number;
+  adaptive: AdaptivePlan;
+  setPlan: (plan: StudyPlan) => void;
+}) {
+  const [showDiagnostic, setShowDiagnostic] = useState(!plan.useDiagnostic);
+  const diagnosis = diagnosticResult(plan);
+  const planningBase =
+    plan.startDate > localDate() ? plan.startDate : localDate();
+  const presets: Record<
+    Exclude<PlanBaseline, "">,
+    { days: number; hours: number; label: string }
+  > = {
+    new: { days: 83, hours: 7, label: "零基础起步" },
+    some: { days: 55, hours: 7, label: "已有部分基础" },
+    experienced: { days: 41, hours: 8, label: "经验较多" },
+  };
+  const setBaseline = (baseline: PlanBaseline) => {
+    if (!baseline) return setPlan({ ...plan, baseline });
+    const preset = presets[baseline];
+    setPlan({
+      ...plan,
+      baseline,
+      weeklyHours: preset.hours,
+      targetDate: addDays(planningBase, preset.days),
+    });
+  };
+  return (
+    <>
+      <section className="card pad plan-panel">
+        <div className="row">
+          <div>
+            <h2>路线设置</h2>
+            <p>
+              当前目标：{roles[role]}
+              。每次进入本站都会从尚未掌握的内容重新排期。
+            </p>
+          </div>
+          <span className="tag">
+            剩余 {Math.round((adaptive.totalMinutes / 60) * 10) / 10} 小时
+          </span>
+        </div>
+        <div className="plan-controls">
+          <label>
+            开始日期
+            <input
+              type="date"
+              value={plan.startDate}
+              onChange={(event) => {
+                const startDate = event.target.value;
+                if (!startDate) return;
+                setPlan({
+                  ...plan,
+                  startDate,
+                  targetDate:
+                    plan.targetDate < startDate
+                      ? addDays(startDate, 83)
+                      : plan.targetDate,
+                });
+              }}
+            />
+          </label>
+          <label>
+            目标完成日期
+            <input
+              type="date"
+              min={plan.startDate}
+              value={plan.targetDate}
+              onChange={(event) =>
+                event.target.value &&
+                setPlan({
+                  ...plan,
+                  targetDate: event.target.value,
+                })
+              }
+            />
+          </label>
+          <label>
+            每周投入
+            <select
+              aria-label="每周学习时间"
+              value={plan.weeklyHours}
+              onChange={(event) =>
+                setPlan({
+                  ...plan,
+                  weeklyHours: Number(event.target.value),
+                })
+              }
+            >
+              {[3, 4, 5, 6, 7, 8, 10, 12, 15].map((hours) => (
+                <option key={hours} value={hours}>
+                  每周 {hours} 小时
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            基础情况
+            <select
+              aria-label="当前基础"
+              value={plan.baseline}
+              onChange={(event) =>
+                setBaseline(event.target.value as PlanBaseline)
+              }
+            >
+              <option value="">请选择</option>
+              <option value="new">零基础起步</option>
+              <option value="some">已有部分基础</option>
+              <option value="experienced">经验较多</option>
+            </select>
+          </label>
+        </div>
+        <div className="plan-impact">
+          <span>
+            按当前设置预计用 <b>{adaptive.weeks.length}</b> 周
+          </span>
+          <span>
+            预计完成：
+            <b>{adaptive.weeks.length ? adaptive.finishDate : "已完成"}</b>
+          </span>
+          <span className={adaptive.onTrack ? "yes" : "no"}>
+            {adaptive.onTrack
+              ? `可在目标日期内完成（目标 ${adaptive.targetWeeks} 周）`
+              : `将晚于目标日期，需要增加每周时间或减少其他安排`}
+          </span>
+        </div>
+        <p className="muted">
+          已标记掌握的课程会自动跳过。每周内容按当前目标岗位的章节权重排序。
+        </p>
+      </section>
+
+      <section className="card pad diagnostic-card">
+        <div className="row">
+          <div>
+            <h2>初始能力诊断</h2>
+            <p>
+              11 道题对应 11
+              个模块，用于估算起点和调整目标周期，不会自动标记课程掌握。
+            </p>
+          </div>
+          <button
+            className="soft"
+            onClick={() => setShowDiagnostic(!showDiagnostic)}
+          >
+            {showDiagnostic
+              ? "收起诊断"
+              : plan.useDiagnostic
+                ? "修改诊断"
+                : "开始诊断"}
+          </button>
+        </div>
+        {plan.useDiagnostic && (
+          <div className="diagnostic-result">
+            <b>
+              已答对 {diagnosis.correct.length} / {diagnosticQuestions.length}
+            </b>
+            <label>
+              <input
+                type="checkbox"
+                checked={plan.useDiagnostic}
+                onChange={(event) =>
+                  setPlan({ ...plan, useDiagnostic: event.target.checked })
+                }
+              />
+              按诊断结果跳过答对模块（当前跳过 {adaptive.skippedByDiagnostic}{" "}
+              节）
+            </label>
+          </div>
+        )}
+        {showDiagnostic && (
+          <div className="diagnostic-list">
+            {diagnosticQuestions.map((question, index) => {
+              const chapter = String(question.l.c);
+              const selected = plan.diagnostic[chapter];
+              return (
+                <div className="diagnostic-question" key={question.key}>
+                  <b>
+                    {index + 1}. {question.q}
+                  </b>
+                  <div className="actions">
+                    {[question.a, question.b].map((choice) => (
+                      <button
+                        key={choice}
+                        className={selected === choice ? "soft chosen" : "soft"}
+                        onClick={() =>
+                          setPlan({
+                            ...plan,
+                            diagnostic: {
+                              ...plan.diagnostic,
+                              [chapter]: choice,
+                            },
+                            useDiagnostic: false,
+                          })
+                        }
+                      >
+                        {choice}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+            <button
+              className="primary"
+              disabled={
+                diagnosis.answered.length !== diagnosticQuestions.length
+              }
+              onClick={() => {
+                const baseline = baselineFromDiagnostic(
+                  diagnosis.correct.length,
+                );
+                const preset = presets[baseline];
+                setPlan({
+                  ...plan,
+                  baseline,
+                  useDiagnostic: true,
+                  weeklyHours: preset.hours,
+                  targetDate: addDays(planningBase, preset.days),
+                });
+                setShowDiagnostic(false);
+              }}
+            >
+              应用诊断结果
+            </button>
+          </div>
+        )}
+      </section>
+    </>
   );
 }
 function Radar({
@@ -1203,10 +1701,12 @@ function Labs({
   param,
   s,
   flip,
+  saveDraft,
 }: {
   param: string;
   s: Store;
   flip: (k: "practice" | "tasks", id: string) => void;
+  saveDraft: (key: string, change: Partial<CodeDraft>) => void;
 }) {
   const i = Number(param),
     py = i >= 13,
@@ -1229,7 +1729,11 @@ function Labs({
           {py ? (
             <>
               <p>{scripts[j][1]}</p>
-              <PythonBox initial={scripts[j][2]} />
+              <PythonBox
+                initial={scripts[j][2]}
+                draft={s.drafts[`lab:${i}`]}
+                onDraft={(change) => saveDraft(`lab:${i}`, change)}
+              />
             </>
           ) : (
             <>
@@ -1338,72 +1842,210 @@ function Labs({
     </>
   );
 }
-function Interview({ mock }: { mock: boolean }) {
+function Interview({
+  mock,
+  s,
+  setMock,
+}: {
+  mock: boolean;
+  s: Store;
+  setMock: (mock: Store["mock"]) => void;
+}) {
   const [c, set] = useState(-1),
-    [index, move] = useState(0),
-    [shown, show] = useState(false),
-    [score, mark] = useState(0);
-  const [round, shuffle] = useState(() => questionsForRound());
-  function questionsForRound() {
+    [historyIndex, selectHistory] = useState(0);
+  function startRound() {
+    selectHistory(0);
     const pool = [...lessons];
-    return Array.from(
+    const selected = Array.from(
       { length: 5 },
       () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0],
     );
+    const round: MockRound = {
+      id:
+        typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      startedAt: new Date().toISOString(),
+      completedAt: "",
+      index: 0,
+      shown: false,
+      items: selected.map((lesson) => ({
+        lessonId: lesson.id,
+        answer: "",
+        rating: -1,
+      })),
+    };
+    setMock({ ...s.mock, active: round });
   }
-  const l = round[index];
-  if (mock)
+
+  if (mock) {
+    const round = s.mock.active;
+    const latest = s.mock.history[historyIndex] || s.mock.history[0];
+    if (!round) {
+      const score = latest
+        ? latest.items.filter((item) => item.rating === 1).length
+        : 0;
+      const minutes = latest
+        ? Math.max(
+            1,
+            Math.round(
+              (new Date(latest.completedAt).getTime() -
+                new Date(latest.startedAt).getTime()) /
+                60000,
+            ),
+          )
+        : 0;
+      return (
+        <section className="card pad mock-summary">
+          {latest ? (
+            <>
+              <span className="tag">最近一轮 · 已自动保存</span>
+              <h2>自评掌握 {score} / 5</h2>
+              <p>用时约 {minutes} 分钟。回答和自评已保存，可以展开逐题复盘。</p>
+              <details open>
+                <summary>查看本轮回答与参考答案</summary>
+                {latest.items.map((item, index) => {
+                  const lesson = lessons.find(
+                    (entry) => entry.id === item.lessonId,
+                  )!;
+                  return (
+                    <div className="mock-review" key={lesson.id}>
+                      <b>
+                        {index + 1}. {lesson.q}
+                      </b>
+                      <p>我的回答：{item.answer || "未填写"}</p>
+                      <p>
+                        参考：{lesson.a}。{lesson.why}
+                      </p>
+                      <span className={item.rating === 1 ? "yes" : "no"}>
+                        {item.rating === 1 ? "已能解释" : "需要复习"}
+                      </span>
+                    </div>
+                  );
+                })}
+              </details>
+            </>
+          ) : (
+            <>
+              <h2>开始一轮模拟面试</h2>
+              <p>
+                每轮随机抽取 5
+                道课程场景题。回答、自评和进度会保存在当前浏览器，离开页面后仍可继续。
+              </p>
+            </>
+          )}
+          <button className="primary" onClick={startRound}>
+            {latest ? "再练一轮" : "开始模拟面试"}
+          </button>
+          {s.mock.history.length > 1 && (
+            <div className="mock-history">
+              <p className="muted">
+                已保存 {s.mock.history.length} 轮记录，可选择查看：
+              </p>
+              <div className="actions">
+                {s.mock.history.map((item, index) => (
+                  <button
+                    key={item.id}
+                    className={index === historyIndex ? "soft chosen" : "soft"}
+                    onClick={() => selectHistory(index)}
+                  >
+                    {index === 0 ? "最近一轮" : `倒数第 ${index + 1} 轮`} ·{" "}
+                    {item.items.filter((entry) => entry.rating === 1).length} /
+                    5
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      );
+    }
+
+    const item = round.items[round.index];
+    const lesson = lessons.find((entry) => entry.id === item.lessonId)!;
+    const changeRound = (next: MockRound) =>
+      setMock({ ...s.mock, active: next });
     return (
-      <section className="card pad">
-        {l ? (
-          <div key={index}>
-            <span className="tag">模拟面试 {index + 1} / 5</span>
-            <h2>{l.q}</h2>
-            <textarea placeholder="先写下如何验证、预期现象和失败后如何定位…" />
-            {!shown ? (
-              <button className="primary" onClick={() => show(true)}>
-                查看参考答案
-              </button>
-            ) : (
-              <>
-                <p>
-                  {l.a}。{l.why}
-                </p>
-                <div className="actions">
-                  {["需要复习", "已能解释"].map((t, i) => (
-                    <button
-                      key={t}
-                      className="soft"
-                      onClick={() => {
-                        mark(score + i);
-                        show(false);
-                        move(index + 1);
-                      }}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
+      <section className="card pad mock-round">
+        <div className="row">
+          <span className="tag">
+            模拟面试 {round.index + 1} / {round.items.length}
+          </span>
+          <button
+            className="text"
+            onClick={() => {
+              if (confirm("放弃当前轮次并重新抽题？已填写的回答会丢失。"))
+                startRound();
+            }}
+          >
+            重新抽题
+          </button>
+        </div>
+        <h2>{lesson.q}</h2>
+        <p className="muted">
+          自动保存中 · 可以先用要点作答，再对照参考答案补充验证步骤和失败定位。
+        </p>
+        <textarea
+          aria-label="模拟面试回答"
+          value={item.answer}
+          onChange={(event) => {
+            const items = [...round.items];
+            items[round.index] = { ...item, answer: event.target.value };
+            changeRound({ ...round, items });
+          }}
+          placeholder="写下如何验证、预期现象、判断依据和失败后如何定位…"
+        />
+        {!round.shown ? (
+          <button
+            className="primary"
+            onClick={() => changeRound({ ...round, shown: true })}
+          >
+            查看参考答案
+          </button>
         ) : (
           <>
-            <h2>自评掌握 {score} / 5</h2>
-            <button
-              className="soft"
-              onClick={() => {
-                shuffle(questionsForRound());
-                move(0);
-                mark(0);
-              }}
-            >
-              再练一轮
-            </button>
+            <p>
+              {lesson.a}。{lesson.why}
+            </p>
+            <div className="actions">
+              {[
+                { label: "需要复习", rating: 0 as const },
+                { label: "已能解释", rating: 1 as const },
+              ].map(({ label, rating }) => (
+                <button
+                  key={label}
+                  className="soft"
+                  onClick={() => {
+                    const items = [...round.items];
+                    items[round.index] = { ...item, rating };
+                    if (round.index === round.items.length - 1) {
+                      const completed: MockRound = {
+                        ...round,
+                        items,
+                        completedAt: new Date().toISOString(),
+                      };
+                      setMock({
+                        active: null,
+                        history: [completed, ...s.mock.history].slice(0, 20),
+                      });
+                    } else
+                      changeRound({
+                        ...round,
+                        items,
+                        index: round.index + 1,
+                        shown: false,
+                      });
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </>
         )}
       </section>
     );
+  }
   return (
     <>
       <select
@@ -1443,45 +2085,65 @@ function Samples() {
     <section className="card pad">
       <h2>2026-12-16 · 21 条活跃招聘样本</h2>
       <p>
-        猎聘当前 21
-        条明确包含 AI 工作的岗位。页面更新时间和在招状态会变化，权重已按本次样本复核。
+        猎聘当前 21 条明确包含 AI
+        工作的岗位。页面更新时间和在招状态会变化，权重已按本次样本复核。
       </p>
       {rows.map((t) => {
-          const [, name, url] = t.match(/\[(.+?)\]\((.+?)\)/)!,
-            [info, d] = t.split(")|")[1].split("|");
-          return (
-            <div key={url} className="question">
-              <a href={url} target="_blank" rel="noreferrer">
-                {name} ↗
-              </a>
-              <p>{info}</p>
-              {d}
-            </div>
-          );
+        const [, name, url] = t.match(/\[(.+?)\]\((.+?)\)/)!,
+          [info, d] = t.split(")|")[1].split("|");
+        return (
+          <div key={url} className="question">
+            <a href={url} target="_blank" rel="noreferrer">
+              {name} ↗
+            </a>
+            <p>{info}</p>
+            {d}
+          </div>
+        );
       })}
     </section>
   );
 }
-function Backup({ s, set }: { s: Store; set: (s: Store) => void }) {
+function Backup({
+  s,
+  set,
+  recover,
+}: {
+  s: Store;
+  set: (s: Store) => void;
+  recover: () => void;
+}) {
   const [msg, show] = useState("");
   return (
     <>
       <h2>本地学习记录</h2>
       <p>
         数据只保存在当前浏览器。清理站点数据或切换设备前，请先导出 JSON 文件。
+        {s.backupAt
+          ? ` 上次导出：${new Date(s.backupAt).toLocaleString("zh-CN")}。`
+          : " 目前还没有导出过备份。"}
       </p>
       <div className="actions">
         <button
           className="soft"
           onClick={() => {
+            const backup = {
+              ...s,
+              backupAt: new Date().toISOString(),
+            };
             const a = document.createElement("a");
             a.download =
               "AI-Tester-" + new Date().toISOString().slice(0, 10) + ".json";
             a.href = URL.createObjectURL(
-              new Blob([JSON.stringify(s)], { type: "application/json" }),
+              new Blob([JSON.stringify(backup)], {
+                type: "application/json",
+              }),
             );
             a.click();
             setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+            set(backup);
+            recover();
+            show("备份已导出");
           }}
         >
           <Download size={16} />
@@ -1499,15 +2161,22 @@ function Backup({ s, set }: { s: Store; set: (s: Store) => void }) {
               e.target.value = "";
               if (!f) return;
               try {
-                const data = validate(JSON.parse(await f.text()));
+                const data = parseBackup(await f.text());
                 if (
                   confirm(
-                    "备份中有 " +
-                      data.done.length +
-                      " 个已掌握知识点。确认覆盖当前记录？",
+                    [
+                      "备份内容与当前记录对比：",
+                      `已掌握：${s.done.length} → ${data.done.length}`,
+                      `已作答：${Object.keys(s.answers).length} → ${Object.keys(data.answers).length}`,
+                      `笔记：${Object.keys(s.notes).filter((id) => s.notes[id]).length} → ${Object.keys(data.notes).filter((id) => data.notes[id]).length}`,
+                      `代码草稿：${Object.keys(s.drafts).length} → ${Object.keys(data.drafts).length}`,
+                      `模拟面试：${s.mock.history.length} → ${data.mock.history.length} 轮`,
+                      "确认用备份覆盖当前记录？",
+                    ].join("\n"),
                   )
                 ) {
                   set(data);
+                  recover();
                   show("恢复成功");
                 }
               } catch {

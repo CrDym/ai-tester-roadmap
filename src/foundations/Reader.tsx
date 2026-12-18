@@ -1,37 +1,57 @@
 import { useState, useEffect, useRef } from "react";
 import { ArrowRight, Play, RotateCcw, ChevronRight } from "lucide-react";
 import { lessons } from "../data";
+import type { CodeDraft } from "../learning";
 import type { Guide } from "./model";
 import "./reader.css";
 
 export function PythonBox({
   initial,
   expected,
+  draft,
+  onDraft,
 }: {
   initial: string;
   expected?: string;
+  draft?: CodeDraft;
+  onDraft?: (change: Partial<CodeDraft>) => void;
 }) {
-  const [code, edit] = useState(initial),
-    [out, output] = useState(""),
+  const [code, edit] = useState(draft?.code ?? initial),
+    [out, output] = useState(draft?.output ?? ""),
     [busy, running] = useState(false);
   const cleanup = useRef<() => void>(() => {});
   useEffect(() => () => cleanup.current(), []);
   function run() {
+    const started = performance.now();
     running(true);
     output("正在加载本地 Python…");
     const w = new Worker("./runner.js");
-    function end(msg: string) {
+    function end(msg: string, failed = false) {
       cleanup.current();
       output(msg);
       running(false);
+      onDraft?.({
+        code,
+        output: msg,
+        ranAt: new Date().toISOString(),
+        durationMs: Math.round(performance.now() - started),
+        passed: expected
+          ? !failed && msg.trim() === expected.trim()
+          : failed
+            ? false
+            : null,
+      });
     }
-    const timer = setTimeout(() => end("运行超过 25 秒，已停止。"), 25000);
+    const timer = setTimeout(
+      () => end("运行超过 25 秒，已停止。", true),
+      25000,
+    );
     cleanup.current = () => {
       clearTimeout(timer);
       w.terminate();
     };
     w.onmessage = (e) => end(String(e.data).slice(0, 12000).trimEnd());
-    w.onerror = (e) => end(e.message || "运行失败，请检查本地资源。");
+    w.onerror = (e) => end(e.message || "运行失败，请检查本地资源。", true);
     w.postMessage(code);
   }
   return (
@@ -46,6 +66,13 @@ export function PythonBox({
         onChange={(e) => {
           edit(e.target.value);
           output("");
+          onDraft?.({
+            code: e.target.value,
+            output: "",
+            ranAt: "",
+            durationMs: 0,
+            passed: null,
+          });
         }}
       />
       <div className="actions">
@@ -58,6 +85,13 @@ export function PythonBox({
           onClick={() => {
             edit(initial);
             output("");
+            onDraft?.({
+              code: initial,
+              output: "",
+              ranAt: "",
+              durationMs: 0,
+              passed: null,
+            });
           }}
         >
           <RotateCcw size={15} />
@@ -67,6 +101,17 @@ export function PythonBox({
       <pre aria-live="polite">
         {out || "运行结果会显示在这里。请仅执行可信代码。"}
       </pre>
+      {draft?.ranAt && (
+        <p className="run-meta">
+          上次运行 {new Date(draft.ranAt).toLocaleString("zh-CN")} ·{" "}
+          {draft.durationMs} ms
+          {draft.passed === true
+            ? " · 与示例一致"
+            : draft.passed === false
+              ? " · 需要检查"
+              : ""}
+        </p>
+      )}
       {expected && (
         <details open={!!out && !busy}>
           <summary>
@@ -113,10 +158,21 @@ export function Contents({ rich }: { rich: boolean }) {
     </>
   );
 }
-export function GuideBody({ g }: { g: Guide }) {
+export function GuideBody({
+  g,
+  draftPrefix,
+  drafts,
+  saveDraft,
+}: {
+  g: Guide;
+  draftPrefix: string;
+  drafts: Record<string, CodeDraft>;
+  saveDraft: (key: string, change: Partial<CodeDraft>) => void;
+}) {
   const [step, select] = useState(0),
     [variant, pick] = useState(0);
   const [, input, expected] = g.variants[variant];
+  const draftKey = `${draftPrefix}:v${variant}`;
   return (
     <div className="guide">
       <div className="goal">
@@ -194,6 +250,8 @@ export function GuideBody({ g }: { g: Guide }) {
         key={variant}
         initial={g.code.replace("$INPUT", input)}
         expected={expected}
+        draft={drafts[draftKey]}
+        onDraft={(change) => saveDraft(draftKey, change)}
       />
     </div>
   );

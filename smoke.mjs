@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { mkdirSync, readFileSync } from "node:fs";
 mkdirSync("output/playwright", { recursive: true });
 const b = await chromium.launch();
+const storageKey = ["tester", "v2"].join("-");
+const legacyStorageKey = ["tester", "v1"].join("-");
 try {
   const ctx = await b.newContext({
     viewport: { width: 1366, height: 920 },
@@ -33,20 +35,48 @@ try {
   await click("开始学习");
   await p.waitForSelector("article");
   await click("收藏");
-  await p.getByPlaceholder("写下判断依据、验证步骤或还没想通的问题，自动保存在本机").fill("回归测试笔记");
+  await p
+    .getByPlaceholder("写下判断依据、验证步骤或还没想通的问题，自动保存在本机")
+    .fill("回归测试笔记");
   await click("标记掌握");
   await p.locator(".question").first().getByText("默认采用订单总金额").click();
   await p.reload();
   await p.getByText("已掌握 · 撤销").waitFor();
-  assert.equal(await p.getByPlaceholder("写下判断依据、验证步骤或还没想通的问题，自动保存在本机").inputValue(), "回归测试笔记");
+  assert.equal(
+    await p
+      .getByPlaceholder(
+        "写下判断依据、验证步骤或还没想通的问题，自动保存在本机",
+      )
+      .inputValue(),
+    "回归测试笔记",
+  );
   await visit("me/review");
   await click("重新作答");
   await p.getByText("用具体金额向产品确认门槛口径", { exact: true }).click();
   await p.getByText("暂无错题。", { exact: false }).waitFor();
+  const scheduled = await p.evaluate(
+    (key) => Object.values(JSON.parse(localStorage.getItem(key)).review),
+    storageKey,
+  );
+  assert.ok(scheduled.length > 0 && scheduled.every((item) => item.due));
   await visit("tree");
   await shot("tree");
   await visit("lesson/5.3");
   await shot("lesson");
+  await visit("path");
+  for (const question of await p.locator(".diagnostic-question").all()) {
+    await question.locator("button").first().click();
+  }
+  await click("应用诊断结果");
+  await p.getByText("初始能力诊断", { exact: true }).waitFor();
+  await p.getByLabel("每周学习时间").selectOption("8");
+  assert.equal(
+    await p.evaluate(
+      (key) => JSON.parse(localStorage.getItem(key)).plan.weeklyHours,
+      storageKey,
+    ),
+    8,
+  );
   await visit("jobs/sample");
   assert.equal(await p.locator(".question a").count(), 21);
   await visit("labs/4");
@@ -69,33 +99,38 @@ try {
   await p.reload();
   await p.getByText("已完成 · 撤销").waitFor();
   await visit("labs/17");
+  await p.getByLabel("Python 代码").fill('print("草稿")');
+  await visit("labs/4");
+  await visit("labs/17");
+  assert.equal(await p.getByLabel("Python 代码").inputValue(), 'print("草稿")');
+  await p.getByLabel("Python 代码").fill('print("0.75")');
   await click("运行代码");
   await p.waitForFunction(
     () => !document.querySelector("pre").textContent.includes("正在加载"),
   );
   assert.equal((await p.innerText("pre")).trim(), "0.75");
+  await visit("labs/4");
+  await visit("labs/17");
+  assert.equal(await p.getByLabel("Python 代码").inputValue(), 'print("0.75")');
+  await p.getByText("上次运行", { exact: false }).waitFor();
   console.log("offline and Python OK");
   await ctx.setOffline(false);
   await visit("me/backup");
   const download = p.waitForEvent("download");
   await click("导出记录");
   const file = await (await download).path();
-  await p
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "invalid.json",
-      mimeType: "application/json",
-      buffer: Buffer.from("{}"),
-    });
+  await p.locator("input[type=file]").setInputFiles({
+    name: "invalid.json",
+    mimeType: "application/json",
+    buffer: Buffer.from("{}"),
+  });
   await p.getByText("备份格式不正确", { exact: false }).waitFor();
   p.once("dialog", (d) => d.accept());
-  await p
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "backup.json",
-      mimeType: "application/json",
-      buffer: readFileSync(file),
-    });
+  await p.locator("input[type=file]").setInputFiles({
+    name: "backup.json",
+    mimeType: "application/json",
+    buffer: readFileSync(file),
+  });
   await p.getByText("恢复成功").waitFor();
   await p.locator(".search").click();
   await p.getByRole("dialog").locator("input").fill("幻觉检测");
@@ -105,11 +140,23 @@ try {
   await p.waitForSelector("html.dark");
   await p.locator('header button[title="切换主题"]').click();
   await visit("jobs/mock");
+  await click("开始模拟面试");
+  await p.getByLabel("模拟面试回答").fill("先核对业务口径，再补充边界样例");
+  await p.reload();
+  assert.equal(
+    await p.getByLabel("模拟面试回答").inputValue(),
+    "先核对业务口径，再补充边界样例",
+  );
   for (let i = 0; i < 5; i++) {
     await click("查看参考答案");
     await click("已能解释");
   }
   await p.getByText("自评掌握 5 / 5").waitFor();
+  await p.reload();
+  await p.getByText("最近一轮 · 已自动保存").waitFor();
+  await p.getByText("自评掌握 5 / 5").waitFor();
+  await visit("home");
+  await p.getByText("今天学什么").waitFor();
   await p.setViewportSize({ width: 390, height: 844 });
   for (const route of [
     "home",
@@ -122,6 +169,7 @@ try {
     "labs",
     "labs/4",
     "labs/17",
+    "me/due",
     "me/backup",
     "path",
     "tools",
@@ -135,6 +183,46 @@ try {
       route,
     );
   }
+  const bad = await ctx.newPage();
+  await bad.goto(url);
+  await bad.evaluate((key) => localStorage.setItem(key, "{broken"), storageKey);
+  await bad.reload();
+  await bad.getByText("学习记录已保护").waitFor();
+  assert.equal(
+    await bad.evaluate((key) => localStorage.getItem(key), storageKey),
+    "{broken",
+  );
+  bad.once("dialog", (dialog) => dialog.accept());
+  await bad.getByRole("button", { name: "重置为空白记录" }).click();
+  await bad.getByText("今天学什么").waitFor();
+
+  const legacy = await ctx.newPage();
+  await legacy.goto(url);
+  await legacy.evaluate((key) => {
+    localStorage.clear();
+    localStorage.setItem(
+      key,
+      JSON.stringify({
+        done: ["1.1"],
+        read: ["1.1"],
+        stars: [],
+        practice: [],
+        tasks: [],
+        notes: { 1.1: "旧版笔记" },
+        answers: {},
+        role: 0,
+        dark: false,
+      }),
+    );
+  }, legacyStorageKey);
+  await legacy.reload();
+  await legacy.getByText("今天学什么").waitFor();
+  const migrated = await legacy.evaluate(
+    (key) => JSON.parse(localStorage.getItem(key)),
+    storageKey,
+  );
+  assert.deepEqual(migrated.done, ["1.1"]);
+  assert.equal(migrated.notes["1.1"], "旧版笔记");
   assert.deepEqual(errors, []);
   console.log("All smoke checks passed");
 } finally {

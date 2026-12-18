@@ -11,8 +11,12 @@ const routes = [
   "lesson/3.1",
   "lesson/6.14",
   "labs/17",
+  "path",
+  "jobs/mock",
   "jobs/sample",
   "me",
+  "me/due",
+  "me/backup",
 ];
 const profiles = [
   ["chromium", chromium, devices["Pixel 7"], "android"],
@@ -60,7 +64,10 @@ async function audit(page, route) {
   assert.deepEqual(result.unnamedButtons, [], route + " button names");
   assert.deepEqual(result.unnamedControls, [], route + " control names");
   assert.deepEqual(result.duplicateIds, [], route + " duplicate ids");
-  assert(result.overflow <= 1, route + " horizontal overflow " + result.overflow);
+  assert(
+    result.overflow <= 1,
+    route + " horizontal overflow " + result.overflow,
+  );
 }
 
 for (const [engineName, engine, device, suffix] of profiles) {
@@ -94,7 +101,9 @@ for (const [engineName, engine, device, suffix] of profiles) {
     await page.keyboard.press("ControlOrMeta+k");
     await page.getByRole("dialog").waitFor();
     assert.equal(
-      await page.evaluate(() => document.activeElement?.getAttribute("aria-label")),
+      await page.evaluate(() =>
+        document.activeElement?.getAttribute("aria-label"),
+      ),
       "搜索课程关键词",
     );
     await page.keyboard.press("Escape");
