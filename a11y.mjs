@@ -24,6 +24,7 @@ const routes = [
   "path",
   "jobs/mock",
   "jobs/sample",
+  "tools",
   "me",
   "me/due",
   "me/backup",

@@ -129,6 +129,17 @@ try {
   );
   await visit("jobs/sample");
   assert.equal(await p.locator(".question a").count(), 21);
+  await visit("tools");
+  assert.equal(await p.locator(".tool-card").count(), 21);
+  await p.getByRole("tab", { name: "安全与模型基础" }).click();
+  assert.equal(await p.locator(".tool-card").count(), 3);
+  const toolSearch = p.getByLabel("搜索工具、使用场景或命令");
+  await toolSearch.fill("MCP");
+  await p.getByText("没有匹配的工具", { exact: true }).waitFor();
+  await p.getByRole("tab", { name: "全部" }).click();
+  assert.equal(await p.locator(".tool-card").count(), 2);
+  await toolSearch.fill("");
+  assert.equal(await p.locator(".tool-card").count(), 21);
   await visit("labs/4");
   assert.match(await p.innerText("blockquote"), /75%/);
   await click("标记实验完成");

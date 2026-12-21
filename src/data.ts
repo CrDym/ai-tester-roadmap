@@ -46,25 +46,261 @@ export const schedule = [
   [...chapters[5].items.slice(10), ...chapters[6].items.slice(5)],
   ...chapters.slice(7).map((c) => c.items),
 ];
-export const tools = [
-  ["测试工程", "Pytest", "参数化和夹具", "docs.pytest.org"],
-  ["测试工程", "Playwright", "UI 自动化", "playwright.dev/python/"],
-  ["测试工程", "Locust", "性能压测", "docs.locust.io"],
-  ["测试工程", "FastAPI", "评测服务", "fastapi.tiangolo.com/zh/"],
-  ["模型应用", "Dify", "知识库搭建", "docs.dify.ai"],
-  [
-    "模型应用",
-    "LangGraph",
-    "状态图与 Agent",
-    "docs.langchain.com/oss/python/langgraph/overview",
-  ],
-  ["模型应用", "MCP", "工具接口规范", "modelcontextprotocol.io"],
-  ["模型应用", "PyTorch", "推理与张量", "pytorch.org/docs/stable/"],
-  ["评测", "RAGAS", "检索评测", "docs.ragas.io"],
-  ["评测", "DeepEval", "模型评测框架", "github.com/confident-ai/deepeval"],
-  ["评测", "Langfuse", "调用链分析", "github.com/langfuse/langfuse"],
-  ["评测", "Promptfoo", "提示词对比", "www.promptfoo.dev/docs/intro/"],
+export type Tool = {
+  id: string;
+  group: string;
+  name: string;
+  summary: string;
+  when: string;
+  quickStart: string;
+  url: string;
+};
+
+export const toolGroups = [
+  "自动化与接口",
+  "LLM 与 RAG 评测",
+  "Agent 与应用",
+  "性能与可观测",
+  "安全与模型基础",
+] as const;
+
+export const tools: Tool[] = [
+  {
+    id: "pytest",
+    group: "自动化与接口",
+    name: "Pytest",
+    summary: "夹具、参数化、标记和插件体系，适合组织可重复运行的测试套件。",
+    when: "把离线评测脚本、接口回归和规则计算整理成可按失败项单独重跑的自动化测试。",
+    quickStart: "pip install pytest && pytest -q",
+    url: "https://docs.pytest.org/en/stable/",
+  },
+  {
+    id: "playwright",
+    group: "自动化与接口",
+    name: "Playwright Python",
+    summary: "浏览器端到端测试、角色定位、网络拦截和 Trace 回放。",
+    when: "测试流式聊天页面、文件上传、登录态和关键交互，并用 Trace 定位偶发失败。",
+    quickStart: "pip install pytest-playwright && playwright install chromium",
+    url: "https://playwright.dev/python/docs/intro",
+  },
+  {
+    id: "schemathesis",
+    group: "自动化与接口",
+    name: "Schemathesis",
+    summary: "从 OpenAPI 或 GraphQL 规范自动生成属性测试、边界请求和异常输入。",
+    when: "模型网关、评测平台或工具服务刚上线时，快速发现 500、契约违约和状态码错误。",
+    quickStart:
+      "pip install schemathesis && st run openapi.json --url http://localhost:8000",
+    url: "https://schemathesis.readthedocs.io/en/stable/",
+  },
+  {
+    id: "hypothesis",
+    group: "自动化与接口",
+    name: "Hypothesis",
+    summary: "基于属性生成输入，自动缩小失败样例并保存回归案例。",
+    when: "验证 Token 预算、切片长度、金额精度或排序规则，减少手写边界样例的遗漏。",
+    quickStart: "pip install hypothesis",
+    url: "https://hypothesis.readthedocs.io/en/latest/",
+  },
+  {
+    id: "jsonschema",
+    group: "自动化与接口",
+    name: "jsonschema",
+    summary: "按 JSON Schema 校验必填字段、类型、范围、格式和额外字段。",
+    when: "模型返回结构化 JSON 时先做 Schema 验收，再检查业务事实和金额等关键结果。",
+    quickStart: "pip install jsonschema",
+    url: "https://python-jsonschema.readthedocs.io/en/stable/",
+  },
+  {
+    id: "allure",
+    group: "自动化与接口",
+    name: "Allure Report",
+    summary: "汇总自动化步骤、请求响应、截图和失败附件，生成可追溯报告。",
+    when: "测试失败后需要让开发直接看到输入、证据和复现步骤，而不只是看一个退出码。",
+    quickStart:
+      "pip install allure-pytest && pytest --alluredir=allure-results",
+    url: "https://allurereport.org/docs/",
+  },
+  {
+    id: "promptfoo",
+    group: "LLM 与 RAG 评测",
+    name: "Promptfoo",
+    summary: "用声明式配置比较模型、提示词和参数，支持断言、评分与 CI 门禁。",
+    when: "做模型或提示词矩阵对比，保存失败样例，并在版本发布前自动判定是否回退。",
+    quickStart: "npx promptfoo@latest init",
+    url: "https://www.promptfoo.dev/docs/intro/",
+  },
+  {
+    id: "deepeval",
+    group: "LLM 与 RAG 评测",
+    name: "DeepEval",
+    summary: "把事实性、相关性、任务完成度等指标写成可重跑的 LLM 测试。",
+    when: "需要把开放题、客服回答或 Agent 任务转成可回归的评测用例和分数。",
+    quickStart: "pip install -U deepeval",
+    url: "https://deepeval.com/docs/getting-started",
+  },
+  {
+    id: "ragas",
+    group: "LLM 与 RAG 评测",
+    name: "Ragas",
+    summary: "面向检索增强生成的证据召回、上下文精度、忠实度和回答相关性指标。",
+    when: "回答出错时拆分检查资料有没有召回、上下文是否够、生成是否忠于证据。",
+    quickStart: "pip install ragas",
+    url: "https://docs.ragas.io/en/stable/",
+  },
+  {
+    id: "langfuse",
+    group: "LLM 与 RAG 评测",
+    name: "Langfuse",
+    summary: "记录 LLM Trace、模型输入输出、检索步骤、评分、延迟和费用。",
+    when: "线上分数下降时，按 Trace 回放一次真实调用，判断问题出在检索、生成还是工具。",
+    quickStart: "pip install langfuse",
+    url: "https://langfuse.com/docs",
+  },
+  {
+    id: "langgraph",
+    group: "Agent 与应用",
+    name: "LangGraph",
+    summary: "用状态图组织多步骤 Agent，显式定义分支、循环、检查点和退出条件。",
+    when: "搭建需要工具调用、状态保存和失败恢复的 Agent，并固定中间状态做回放测试。",
+    quickStart: "pip install -U langgraph",
+    url: "https://docs.langchain.com/oss/python/langgraph/overview",
+  },
+  {
+    id: "mcp-inspector",
+    group: "Agent 与应用",
+    name: "MCP Inspector",
+    summary: "交互查看和调用 MCP Server 的工具、资源、提示词与错误响应。",
+    when: "验证 tools/list 契约、tools/call 参数、权限边界和错误结构，不先写整套客户端。",
+    quickStart: "npx @modelcontextprotocol/inspector",
+    url: "https://github.com/modelcontextprotocol/inspector",
+  },
+  {
+    id: "mcp-spec",
+    group: "Agent 与应用",
+    name: "MCP 规范",
+    summary: "工具发现、调用、资源、能力协商和 JSON-RPC 错误结构的协议依据。",
+    when: "检查 MCP 服务升级后是否兼容，以及工具参数、返回值和错误是否遵守契约。",
+    quickStart: "tools/list → tools/call → isError",
+    url: "https://github.com/modelcontextprotocol/modelcontextprotocol",
+  },
+  {
+    id: "fastapi",
+    group: "Agent 与应用",
+    name: "FastAPI",
+    summary:
+      "带类型校验和 OpenAPI 文档的 Python API，适合承载评测任务和工具服务。",
+    when: "提交长评测任务后返回 task_id 与状态查询，让页面刷新或关闭后仍能恢复结果。",
+    quickStart: 'pip install "fastapi[standard]" && fastapi dev main.py',
+    url: "https://fastapi.tiangolo.com/zh/",
+  },
+  {
+    id: "dify",
+    group: "Agent 与应用",
+    name: "Dify",
+    summary: "可视化搭建 LLM 应用、知识库和工作流，便于快速验证产品链路。",
+    when: "需要快速搭一个 RAG 或客服原型，观察知识库更新、引用来源和工具调用行为。",
+    quickStart:
+      "git clone https://github.com/langgenius/dify.git && cd dify/docker && cp .env.example .env && docker compose up -d",
+    url: "https://docs.dify.ai/",
+  },
+  {
+    id: "k6",
+    group: "性能与可观测",
+    name: "Grafana k6",
+    summary: "脚本化压测、并发阶段、阈值断言和 CI 性能门禁。",
+    when: "测试流式或异步接口的并发能力、Tail Latency 和错误率，并设置 P95 发布阈值。",
+    quickStart: "docker run --rm -i grafana/k6 run - < load.js",
+    url: "https://grafana.com/docs/k6/latest/",
+  },
+  {
+    id: "locust",
+    group: "性能与可观测",
+    name: "Locust",
+    summary: "用 Python 描述用户行为，支持分布式压测和实时吞吐指标。",
+    when: "团队已有 Python 请求逻辑，需要复用业务动作模拟并发用户和容量变化。",
+    quickStart: "pip install locust && locust -f locustfile.py",
+    url: "https://docs.locust.io/en/stable/",
+  },
+  {
+    id: "opentelemetry",
+    group: "性能与可观测",
+    name: "OpenTelemetry",
+    summary: "统一采集 traces、metrics、logs，并关联模型、检索和工具调用。",
+    when: "回答变慢时，把一次请求重建为时间线，判断时间花在排队、检索、生成还是校验。",
+    quickStart: "pip install opentelemetry-sdk",
+    url: "https://opentelemetry.io/docs/",
+  },
+  {
+    id: "garak",
+    group: "安全与模型基础",
+    name: "NVIDIA Garak",
+    summary: "针对提示注入、越狱、数据泄露和有害输出的 LLM 漏洞扫描器。",
+    when: "上线前做红队扫描，并把可复现的高风险探针加入固定安全回归集。",
+    quickStart: "pip install -U garak && garak --list_probes",
+    url: "https://github.com/NVIDIA/garak",
+  },
+  {
+    id: "owasp-genai",
+    group: "安全与模型基础",
+    name: "OWASP GenAI Security",
+    summary: "生成式 AI 的 LLM Top 10 风险清单、案例和缓解建议。",
+    when: "设计安全测试范围与发布门禁，避免只测功能而遗漏提示注入、数据泄露和工具越权。",
+    quickStart: "从 LLM01 提示注入开始建测试清单",
+    url: "https://genai.owasp.org/llm-top-10/",
+  },
+  {
+    id: "pytorch",
+    group: "安全与模型基础",
+    name: "PyTorch",
+    summary: "张量计算、推理模式和训练/评估切换，是模型行为测试的基础。",
+    when: "检查 eval/no_grad、CPU/GPU 差异、量化影响以及图像或文本预处理是否改变。",
+    quickStart: "pip install torch",
+    url: "https://pytorch.org/docs/stable/",
+  },
 ];
+
+export const toolRoutes = [
+  ["测 UI 与流式页面", "playwright"],
+  ["测接口契约", "schemathesis"],
+  ["测模型版本", "promptfoo"],
+  ["测 RAG 链路", "ragas"],
+  ["测 Agent / MCP", "mcp-inspector"],
+  ["测性能与容量", "k6"],
+  ["测安全与红队", "garak"],
+] as const;
+
+export const toolStacks = [
+  {
+    title: "模型发布回归",
+    tools: ["promptfoo", "deepeval", "langfuse"],
+    output: "输出模型矩阵、回退题和调用 Trace，决定是否放行。",
+  },
+  {
+    title: "RAG 证据链排查",
+    tools: ["ragas", "langfuse", "jsonschema"],
+    output: "拆开检查召回、上下文、忠实度、结构化输出和真实 Trace。",
+  },
+  {
+    title: "Agent 与 MCP 验收",
+    tools: ["mcp-inspector", "fastapi", "opentelemetry"],
+    output: "验证工具契约、任务状态和每一步调用耗时与副作用。",
+  },
+] as const;
+
+export const chapterToolIds = [
+  ["pytest", "playwright"],
+  ["pytest", "playwright", "fastapi"],
+  ["dify", "langgraph"],
+  ["deepeval", "promptfoo"],
+  ["ragas", "dify"],
+  ["langgraph", "mcp-spec"],
+  ["ragas", "deepeval", "langfuse"],
+  ["locust"],
+  ["mcp-spec", "langfuse"],
+  ["playwright", "promptfoo"],
+  ["fastapi", "pytorch"],
+] as const;
 export const projects = [
   [
     "大模型自动化评测平台",

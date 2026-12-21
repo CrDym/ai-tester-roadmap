@@ -33,7 +33,6 @@ import {
   Plus,
   Minus,
   RotateCcw,
-  ExternalLink,
   Download,
   Upload,
   CircleCheck,
@@ -53,6 +52,10 @@ import {
   roles,
   weights,
   tools,
+  toolGroups,
+  toolRoutes,
+  toolStacks,
+  chapterToolIds,
   projects,
 } from "./data";
 import { labs, demo, scripts, questions, bank } from "./practice";
@@ -97,6 +100,7 @@ import report from "../AI测试工程师招聘与技能树.md?raw";
 import tasks from "./tasks.txt?raw";
 import "./style.css";
 const taskList = tasks.trim().split("\n");
+const toolMap = new Map(tools.map((tool) => [tool.id, tool]));
 const icons = [
   ClipboardCheck,
   CodeXml,
@@ -181,6 +185,149 @@ function Heading({ title, sub }: { title: string; sub?: string }) {
       <h1>{title}</h1>
       {sub && <p>{sub}</p>}
     </div>
+  );
+}
+function ToolsPage() {
+  const [group, setGroup] = useState("全部"),
+    [query, setQuery] = useState("");
+  const keyword = query.trim().toLowerCase();
+  const visible = tools.filter(
+    (tool) =>
+      (group === "全部" || tool.group === group) &&
+      (!keyword ||
+        [tool.name, tool.summary, tool.when, tool.quickStart]
+          .join(" ")
+          .toLowerCase()
+          .includes(keyword)),
+  );
+  const jump = (id: string) => {
+    setGroup("全部");
+    setQuery("");
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() =>
+        document
+          .getElementById("tool-" + id)
+          ?.scrollIntoView({ behavior: "smooth", block: "center" }),
+      ),
+    );
+  };
+  return (
+    <>
+      <Heading
+        title="工具导航"
+        sub="按真实测试任务选工具：先看什么时候用，再用最小命令上手，最后回到官方文档。"
+      />
+      <section className="tool-routes" aria-label="按任务快速定位工具">
+        <div className="tool-section-title">
+          <b>先按任务找</b>
+          <span>点击直接定位工具</span>
+        </div>
+        <div className="tool-route-grid">
+          {toolRoutes.map(([label, id]) => (
+            <button type="button" key={label} onClick={() => jump(id)}>
+              <span>{label}</span>
+              <ArrowRight size={15} />
+            </button>
+          ))}
+        </div>
+      </section>
+      <div className="tool-toolbar">
+        <div className="tabs tool-tabs" role="tablist" aria-label="工具分类">
+          {["全部", ...toolGroups].map((name) => (
+            <button
+              type="button"
+              key={name}
+              className={group === name ? "chosen" : ""}
+              role="tab"
+              aria-selected={group === name}
+              onClick={() => setGroup(name)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        <label className="tool-search">
+          <Search size={16} />
+          <input
+            aria-label="搜索工具、使用场景或命令"
+            placeholder="搜索工具、场景或命令"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
+      </div>
+      <p className="tool-count">
+        当前显示 {visible.length} / {tools.length} 个工具
+      </p>
+      {visible.length ? (
+        <div className="tool-grid">
+          {visible.map((tool, index) => (
+            <article className="tool-card" id={"tool-" + tool.id} key={tool.id}>
+              <div className="tool-card-head">
+                <span className="tag">{tool.group}</span>
+                <span className="tool-index">{fmt(index + 1)}</span>
+              </div>
+              <h2>{tool.name}</h2>
+              <p className="tool-summary">{tool.summary}</p>
+              <div className="tool-when">
+                <b>什么时候用</b>
+                <p>{tool.when}</p>
+              </div>
+              <div className="tool-quick">
+                <span>最小上手</span>
+                <code>{tool.quickStart}</code>
+              </div>
+              <a href={tool.url} target="_blank" rel="noreferrer">
+                官方文档 <ArrowUpRight size={15} />
+              </a>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <div className="tool-empty">
+          <b>没有匹配的工具</b>
+          <p>换一个场景关键词，或清除筛选查看全部工具。</p>
+          <button
+            className="secondary"
+            onClick={() => {
+              setGroup("全部");
+              setQuery("");
+            }}
+          >
+            清除筛选
+          </button>
+        </div>
+      )}
+      <section className="tool-stacks">
+        <div className="tool-section-title">
+          <b>推荐组合</b>
+          <span>真实验收任务通常需要两到三个工具配合</span>
+        </div>
+        <div className="tool-stack-grid">
+          {toolStacks.map((stack) => (
+            <article key={stack.title}>
+              <h3>{stack.title}</h3>
+              <div className="tool-stack-flow">
+                {stack.tools.map((id, index) => {
+                  const tool = toolMap.get(id);
+                  return tool ? (
+                    <React.Fragment key={id}>
+                      <button type="button" onClick={() => jump(id)}>
+                        {tool.name}
+                      </button>
+                      {index < stack.tools.length - 1 && (
+                        <Plus size={14} aria-hidden="true" />
+                      )}
+                    </React.Fragment>
+                  ) : null;
+                })}
+              </div>
+              <p>{stack.output}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+    </>
   );
 }
 function App() {
@@ -834,28 +981,19 @@ function App() {
             {!guide && (
               <div className="references">
                 延伸阅读　
-                {[
-                  [0, 1],
-                  [0, 1, 3],
-                  [4, 5],
-                  [9, 11],
-                  [8, 4],
-                  [5, 6],
-                  [8, 9, 10],
-                  [2],
-                  [6, 10],
-                  [1, 11],
-                  [3, 7],
-                ][c].map((i) => (
-                  <a
-                    key={i}
-                    href={"https://" + tools[i][3]}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {tools[i][1]} ↗　
-                  </a>
-                ))}
+                {chapterToolIds[c].map((id) => {
+                  const tool = toolMap.get(id);
+                  return tool ? (
+                    <a
+                      key={id}
+                      href={tool.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {tool.name} ↗　
+                    </a>
+                  ) : null;
+                })}
               </div>
             )}
             <h2 id="note">学习笔记</h2>
@@ -1120,30 +1258,7 @@ function App() {
     ) : page === "jobs" ? (
       jobs
     ) : page === "tools" ? (
-      <>
-        <Heading
-          title="工具导航"
-          sub="精选官方文档与开源项目，外部资源需要联网。"
-        />
-        <div className="grid">
-          {tools.map(([group, name, use, url]) => (
-            <a
-              key={name}
-              className="card tile"
-              href={"https://" + url}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <div className="row">
-                <span className="tag">{group}</span>
-                <ExternalLink size={16} />
-              </div>
-              <h2>{name}</h2>
-              <p>{use}</p>
-            </a>
-          ))}
-        </div>
-      </>
+      <ToolsPage />
     ) : page === "tree" ? (
       <Tree s={s} rate={rate} next={next} selector={selector} />
     ) : (
