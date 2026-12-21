@@ -95,6 +95,24 @@ try {
   await p.getByLabel("预测与依据").fill("最早在注意力环节丢失指代");
   await click("对照参考推演");
   await p.getByText("参考推演", { exact: true }).waitFor();
+  await visit("lesson/1.4");
+  await p.locator(".lesson-diagram.layers").waitFor();
+  await p.getByText("接口结果的三层契约", { exact: true }).waitFor();
+  await visit("lesson/4.12");
+  await p.locator(".lesson-diagram.matrix").waitFor();
+  await p.getByText("TP 7", { exact: true }).waitFor();
+  await visit("lesson/5.3");
+  await p.locator(".lesson-diagram.overlap").waitFor();
+  await p.getByText(/Recall@5 =/).waitFor();
+  await visit("lesson/1.8");
+  await p.locator(".lesson-diagram.tree").waitFor();
+  await p.getByText("通过率 99% 仍可能阻断发布", { exact: true }).waitFor();
+  await visit("lesson/6.12");
+  await p.locator(".lesson-diagram.state").waitFor();
+  await p.getByText("人工确认绑定具体快照", { exact: true }).waitFor();
+  await visit("lesson/7.14");
+  await p.locator(".lesson-diagram.tree").waitFor();
+  await p.getByText("总体 91 分仍要经过发布门禁", { exact: true }).waitFor();
   await visit("path");
   for (const question of await p.locator(".diagnostic-question").all()) {
     await question.locator("button").first().click();
@@ -194,8 +212,11 @@ try {
     "home",
     "courses/5",
     "lesson/1.3",
-    "lesson/5.6",
+    "lesson/1.4",
+    "lesson/1.8",
+    "lesson/4.12",
     "lesson/5.3",
+    "lesson/5.6",
     "lesson/8.5",
     "lesson/10.2",
     "lesson/11.4",

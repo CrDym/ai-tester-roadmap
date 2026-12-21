@@ -361,7 +361,8 @@ const diagramKinds: Record<DiagramSpec["kind"], string> = {
   chunks: "切片示意图",
   sequence: "时序图",
   weights: "权重示意图",
-  matrix: "覆盖矩阵",
+  matrix: "矩阵图",
+  overlap: "集合交集图",
   curve: "变化曲线",
   trace: "调用瀑布图",
   loop: "循环与出口图",
@@ -603,7 +604,7 @@ function LessonDiagram({ spec }: { spec: DiagramSpec }) {
         <table className="coverage-matrix">
           <thead>
             <tr>
-              <th>需求条件</th>
+              <th>{spec.rowHeader ?? "需求条件"}</th>
               {spec.columns.map((column) => (
                 <th key={column}>{column}</th>
               ))}
@@ -613,23 +614,55 @@ function LessonDiagram({ spec }: { spec: DiagramSpec }) {
             {spec.rows.map((row, rowIndex) => (
               <tr key={row}>
                 <th>{row}</th>
-                {spec.marks[rowIndex].map((mark, columnIndex) => (
-                  <td
-                    className={mark ? "covered" : "empty"}
-                    key={spec.columns[columnIndex]}
-                  >
-                    {mark ? "●" : "○"}
-                  </td>
-                ))}
+                {spec.cells
+                  ? spec.cells[rowIndex].map((cell, columnIndex) => (
+                      <td
+                        className={cell.tone ?? "normal"}
+                        key={spec.columns[columnIndex]}
+                      >
+                        {cell.text}
+                      </td>
+                    ))
+                  : spec.marks?.[rowIndex].map((mark, columnIndex) => (
+                      <td
+                        className={mark ? "covered" : "empty"}
+                        key={spec.columns[columnIndex]}
+                      >
+                        {mark ? "●" : "○"}
+                      </td>
+                    ))}
               </tr>
             ))}
           </tbody>
         </table>
-        <div className="matrix-legend">
-          {spec.legend.map((item) => (
-            <span key={item}>{item}</span>
-          ))}
+        {spec.legend && (
+          <div className="matrix-legend">
+            {spec.legend.map((item) => (
+              <span key={item}>{item}</span>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  } else if (spec.kind === "overlap") {
+    body = (
+      <div className="overlap-diagram">
+        <div className="overlap-set">
+          <small>{spec.left.label}</small>
+          <b>{spec.left.value}</b>
         </div>
+        <div
+          className={`overlap-intersection ${spec.intersection.tone ?? "normal"}`}
+        >
+          <small>交集</small>
+          <b>{spec.intersection.label}</b>
+          <span>{spec.intersection.value}</span>
+        </div>
+        <div className="overlap-set">
+          <small>{spec.right.label}</small>
+          <b>{spec.right.value}</b>
+        </div>
+        <p className="overlap-formula">{spec.formula}</p>
       </div>
     );
   } else if (spec.kind === "curve") {
@@ -795,7 +828,7 @@ export function GuideBody({
   const type = courseTypeFor(lesson.id),
     meta = courseTypeMeta[type],
     [, input = "", expected = ""] = g.variants[variant] ?? ["", "", ""];
-  const diagram = type === "simulation" ? diagramFor(lesson.id) : undefined;
+  const diagram = diagramFor(lesson.id);
   const draftKey = `${draftPrefix}:v${variant}`,
     reasoningKey = `${draftPrefix}:reasoning`;
   useEffect(() => {

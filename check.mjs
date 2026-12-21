@@ -99,6 +99,7 @@ let runs = 0,
   caseRows = 0,
   diagrams = 0,
   diagramTypes = new Set(),
+  diagramCounts = { lab: 0, simulation: 0, decision: 0 },
   typeCounts = { lab: 0, simulation: 0, decision: 0 };
 for (const [id, g] of Object.entries(model)) {
   const courseType = courseTypeFor(id);
@@ -116,13 +117,23 @@ for (const [id, g] of Object.entries(model)) {
     id,
   );
   assert.equal(new Set(g.related).size, 3, id);
-  if (courseType === "simulation") {
-    const diagram = diagramFor(id);
-    assert(diagram, id + " simulation diagram");
+  const diagram = diagramFor(id);
+  if (courseType === "simulation") assert(diagram, id + " simulation diagram");
+  if (diagram) {
     assert(diagram.title.trim(), id + " diagram title");
     assert(diagram.note.trim(), id + " diagram note");
     diagrams++;
+    diagramCounts[courseType]++;
     diagramTypes.add(diagram.kind);
+    if (diagram.kind === "matrix") {
+      assert(
+        diagram.marks || diagram.cells,
+        id + " matrix needs marks or cells",
+      );
+    }
+    if (diagram.kind === "overlap") {
+      assert(diagram.formula.trim(), id + " overlap formula");
+    }
   }
   assert(
     g.flow.length >= 2 && g.flow.length <= 6,
@@ -176,9 +187,11 @@ console.log(
     " curated public question sources.",
 );
 console.log(
-  "Concept diagrams: " +
+  "Content diagrams: " +
     diagrams +
-    " simulation lessons use " +
+    " lessons (" +
+    courseTypeOrder.map((type) => type + " " + diagramCounts[type]).join(", ") +
+    ") use " +
     diagramTypes.size +
     " content-specific diagram types.",
 );

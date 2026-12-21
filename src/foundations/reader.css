@@ -688,12 +688,105 @@
   color: #c06a18;
   font-weight: 800;
 }
+.coverage-matrix td.normal {
+  color: var(--ink);
+}
+.coverage-matrix td.success {
+  color: #147c6d;
+  background: color-mix(in srgb, #16927f 10%, var(--paper));
+  font-weight: 750;
+}
+.coverage-matrix td.warning {
+  color: #a75b12;
+  background: color-mix(in srgb, #d48220 12%, var(--paper));
+  font-weight: 750;
+}
+.coverage-matrix td.danger {
+  color: #b83640;
+  background: color-mix(in srgb, #d64d55 11%, var(--paper));
+  font-weight: 750;
+}
 .matrix-legend {
   display: flex;
   gap: 14px;
   margin-top: 8px;
   color: var(--sub);
   font-size: 11px;
+}
+.overlap-diagram {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+.overlap-set {
+  min-height: 88px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--light);
+  text-align: center;
+}
+.overlap-set small,
+.overlap-intersection small {
+  display: block;
+  color: var(--sub);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+.overlap-set b {
+  display: block;
+  margin-top: 7px;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.overlap-intersection {
+  z-index: 1;
+  min-width: 118px;
+  max-width: 154px;
+  margin: 0 -18px;
+  padding: 13px 10px;
+  border: 2px solid color-mix(in srgb, var(--violet) 55%, var(--line));
+  border-radius: 28px;
+  background: var(--paper);
+  box-shadow: 0 5px 18px color-mix(in srgb, var(--violet) 12%, transparent);
+  text-align: center;
+}
+.overlap-intersection b {
+  display: block;
+  margin-top: 3px;
+  color: var(--violet);
+  font-size: 12px;
+}
+.overlap-intersection span {
+  display: block;
+  margin-top: 3px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.45;
+}
+.overlap-intersection.warning {
+  border-color: #d48220;
+}
+.overlap-intersection.danger {
+  border-color: #d64d55;
+}
+.overlap-intersection.success {
+  border-color: #16927f;
+}
+.overlap-formula {
+  grid-column: 1 / -1;
+  margin: 3px 0 0 !important;
+  padding: 9px 12px;
+  border-radius: 8px;
+  color: var(--violet) !important;
+  background: var(--pale);
+  font-size: 13px !important;
+  font-weight: 750;
+  text-align: center;
 }
 .curve-diagram svg {
   display: block;
@@ -1239,6 +1332,28 @@
   }
   .chunk-block.overlap {
     margin-left: 0;
+  }
+  .overlap-diagram {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  .overlap-intersection {
+    max-width: none;
+    margin: -2px 18px;
+    border-radius: 14px;
+  }
+  .guide .coverage-matrix {
+    min-width: 0;
+    width: 100%;
+    table-layout: fixed;
+  }
+  .coverage-matrix th,
+  .coverage-matrix td {
+    overflow-wrap: anywhere;
+    line-height: 1.45;
+  }
+  .coverage-matrix th:first-child {
+    width: 30%;
   }
   .guide td,
   .guide th {
