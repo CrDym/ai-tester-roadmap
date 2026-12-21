@@ -90,6 +90,7 @@ try {
   await p.getByLabel("Python 代码").waitFor();
   await p.getByRole("button", { name: "运行代码", exact: true }).waitFor();
   await visit("lesson/3.1");
+  await p.locator(".lesson-diagram.weights").waitFor();
   assert.equal(await p.getByLabel("Python 代码").count(), 0);
   await p.getByLabel("预测与依据").fill("最早在注意力环节丢失指代");
   await click("对照参考推演");
@@ -192,7 +193,12 @@ try {
   for (const route of [
     "home",
     "courses/5",
+    "lesson/1.3",
+    "lesson/5.6",
     "lesson/5.3",
+    "lesson/8.5",
+    "lesson/10.2",
+    "lesson/11.4",
     "jobs",
     "jobs/bank",
     "jobs/sample",

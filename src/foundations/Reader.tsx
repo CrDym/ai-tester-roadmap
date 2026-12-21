@@ -5,6 +5,7 @@ import type { CodeDraft } from "../learning";
 import type { Guide } from "./model";
 import { courseTypeFor, courseTypeMeta, type CourseType } from "./courseTypes";
 import { interviewFor } from "./interview";
+import { diagramFor, type DiagramSpec } from "./diagrams";
 import "./reader.css";
 
 export function PythonBox({
@@ -348,6 +349,434 @@ export function Contents({
     </>
   );
 }
+
+const diagramKinds: Record<DiagramSpec["kind"], string> = {
+  state: "状态关系图",
+  pipeline: "流程链路图",
+  layers: "分层图",
+  tree: "分支依赖图",
+  compare: "对照图",
+  parallel: "双路汇合图",
+  budget: "预算分配图",
+  chunks: "切片示意图",
+  sequence: "时序图",
+  weights: "权重示意图",
+  matrix: "覆盖矩阵",
+  curve: "变化曲线",
+  trace: "调用瀑布图",
+  loop: "循环与出口图",
+  hub: "关联关系图",
+  positions: "位置示意图",
+};
+
+function LessonDiagram({ spec }: { spec: DiagramSpec }) {
+  let body;
+  if (spec.kind === "state") {
+    const rows = spec.rows.map((row) => (
+      <div
+        className={`state-row ${row.tone ?? "normal"}`}
+        key={`${row.from}-${row.event}-${row.to}`}
+      >
+        <span className="state-pill" data-label="前置状态">
+          {row.from}
+        </span>
+        <span className="event-pill" data-label="触发事件">
+          <ArrowRight size={15} />
+          {row.event}
+        </span>
+        <span className="state-pill target" data-label="结果状态">
+          {row.to}
+        </span>
+        <span className="state-result" data-label="业务结果">
+          {row.detail}
+        </span>
+      </div>
+    ));
+    body = (
+      <>
+        <div className="state-head" aria-hidden="true">
+          <span>前置状态</span>
+          <span>触发事件</span>
+          <span>结果状态</span>
+          <span>业务结果</span>
+        </div>
+        <div className="state-rows">{rows}</div>
+      </>
+    );
+  } else if (spec.kind === "pipeline") {
+    body = (
+      <div className="stage-grid">
+        {spec.steps.map((item, index) => (
+          <div
+            className={`stage-card ${item.tone ?? "normal"}`}
+            key={item.label}
+          >
+            <span>0{index + 1}</span>
+            <b>{item.label}</b>
+            <p>{item.detail}</p>
+            {index < spec.steps.length - 1 && <ArrowRight size={17} />}
+          </div>
+        ))}
+      </div>
+    );
+  } else if (spec.kind === "layers") {
+    body = (
+      <div className="layer-stack">
+        {spec.layers.map((item, index) => (
+          <div
+            className={`layer-item ${item.tone ?? "normal"}`}
+            key={item.label}
+            style={{ width: `${100 - index * 8}%` }}
+          >
+            <b>{item.label}</b>
+            <span>{item.detail}</span>
+          </div>
+        ))}
+      </div>
+    );
+  } else if (spec.kind === "tree") {
+    body = (
+      <div className="tree-diagram">
+        <div className={`tree-root ${spec.root.tone ?? "normal"}`}>
+          <b>{spec.root.label}</b>
+          <span>{spec.root.detail}</span>
+        </div>
+        <div className="tree-connector" aria-hidden="true" />
+        <div className="tree-branches">
+          {spec.branches.map((branch) => (
+            <div
+              className={`tree-branch ${branch.tone ?? "normal"}`}
+              key={branch.label}
+            >
+              <b>{branch.label}</b>
+              <span>{branch.detail}</span>
+              {branch.children?.map((child) => (
+                <small key={child}>{child}</small>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  } else if (spec.kind === "compare") {
+    body = (
+      <div className="compare-diagram">
+        <div className="compare-side">
+          <b>{spec.left.label}</b>
+          {spec.left.items.map((item) => (
+            <span key={item}>{item}</span>
+          ))}
+        </div>
+        <div className="compare-vs" aria-hidden="true">
+          ⇄
+        </div>
+        <div className="compare-side accent">
+          <b>{spec.right.label}</b>
+          {spec.right.items.map((item) => (
+            <span key={item}>{item}</span>
+          ))}
+        </div>
+        <p className="compare-verdict">{spec.verdict}</p>
+      </div>
+    );
+  } else if (spec.kind === "parallel") {
+    body = (
+      <div className="parallel-diagram">
+        <div className="parallel-branches">
+          {spec.branches.map((branch) => (
+            <div className="parallel-branch" key={branch.label}>
+              <b>{branch.label}</b>
+              {branch.items.map((item) => (
+                <span key={item}>{item}</span>
+              ))}
+            </div>
+          ))}
+        </div>
+        <div className="merge-down" aria-hidden="true">
+          ↓
+        </div>
+        <div className="parallel-merge">
+          <b>{spec.merge.label}</b>
+          <span>{spec.merge.detail}</span>
+        </div>
+      </div>
+    );
+  } else if (spec.kind === "budget") {
+    body = (
+      <>
+        <div className="budget-bar" aria-label="提示预算构成">
+          {spec.segments.map((segment) => (
+            <span
+              className={segment.tone ?? "normal"}
+              key={segment.label}
+              style={{ width: `${segment.amount}%` }}
+            >
+              {segment.amount}%
+            </span>
+          ))}
+        </div>
+        <div className="budget-list">
+          {spec.segments.map((segment) => (
+            <div className={segment.tone ?? "normal"} key={segment.label}>
+              <b>{segment.label}</b>
+              <span>{segment.detail}</span>
+            </div>
+          ))}
+        </div>
+      </>
+    );
+  } else if (spec.kind === "chunks") {
+    body = (
+      <div className="chunks-diagram">
+        <div className="chunk-track">
+          {spec.chunks.map((chunk, index) => (
+            <span
+              className={`chunk-block ${chunk.overlap ? "overlap" : ""}`}
+              key={chunk.label}
+            >
+              片段 {index + 1}
+            </span>
+          ))}
+        </div>
+        <div className="chunk-list">
+          {spec.chunks.map((chunk, index) => (
+            <div key={chunk.label}>
+              <b>
+                0{index + 1} · {chunk.label}
+              </b>
+              <span>{chunk.detail}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  } else if (spec.kind === "sequence") {
+    body = (
+      <div className="sequence-diagram">
+        <div
+          className="sequence-actors"
+          style={{ gridTemplateColumns: `repeat(${spec.actors.length}, 1fr)` }}
+        >
+          {spec.actors.map((actor) => (
+            <b key={actor}>{actor}</b>
+          ))}
+        </div>
+        <div className="sequence-messages">
+          {spec.messages.map((message, index) => (
+            <div
+              className={`sequence-message ${message.tone ?? "normal"}`}
+              key={`${message.from}-${message.label}-${index}`}
+            >
+              <span>{message.from}</span>
+              <span className="sequence-arrow">
+                {message.from === message.to ? "↻" : "→"} {message.label}
+              </span>
+              <span>{message.to}</span>
+              <small>{message.detail}</small>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  } else if (spec.kind === "weights") {
+    body = (
+      <div className="weights-diagram">
+        <div className="weight-tokens">
+          {spec.tokens.map((token) => (
+            <div className={token.focus ? "focus" : ""} key={token.label}>
+              <b>{token.label}</b>
+              <span>
+                <i style={{ width: `${token.weight}%` }} />
+              </span>
+              <small>{token.weight}%</small>
+            </div>
+          ))}
+        </div>
+        <p className="weight-caption">
+          当前词 <b>后者</b> 对各位置的关注权重
+        </p>
+      </div>
+    );
+  } else if (spec.kind === "matrix") {
+    body = (
+      <div className="matrix-wrap">
+        <table className="coverage-matrix">
+          <thead>
+            <tr>
+              <th>需求条件</th>
+              {spec.columns.map((column) => (
+                <th key={column}>{column}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {spec.rows.map((row, rowIndex) => (
+              <tr key={row}>
+                <th>{row}</th>
+                {spec.marks[rowIndex].map((mark, columnIndex) => (
+                  <td
+                    className={mark ? "covered" : "empty"}
+                    key={spec.columns[columnIndex]}
+                  >
+                    {mark ? "●" : "○"}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="matrix-legend">
+          {spec.legend.map((item) => (
+            <span key={item}>{item}</span>
+          ))}
+        </div>
+      </div>
+    );
+  } else if (spec.kind === "curve") {
+    const x = (index: number) =>
+      42 + index * (500 / Math.max(1, spec.stages.length - 1));
+    const y = (value: number) => 148 - (value / 100) * 110;
+    body = (
+      <div className="curve-diagram">
+        <svg
+          viewBox="0 0 584 168"
+          role="img"
+          aria-label={`${spec.title}曲线图`}
+        >
+          {[30, 65, 100, 135].map((line) => (
+            <line
+              className="curve-grid"
+              x1="42"
+              x2="542"
+              y1={line}
+              y2={line}
+              key={line}
+            />
+          ))}
+          {spec.series.map((series) => (
+            <g
+              className={`curve-line ${series.tone ?? "normal"}`}
+              key={series.label}
+            >
+              <polyline
+                fill="none"
+                points={series.points
+                  .map((value, index) => `${x(index)},${y(value)}`)
+                  .join(" ")}
+              />
+              {series.points.map((value, index) => (
+                <circle
+                  cx={x(index)}
+                  cy={y(value)}
+                  r="3.5"
+                  key={`${series.label}-${index}`}
+                />
+              ))}
+            </g>
+          ))}
+        </svg>
+        <div className="curve-stages">
+          {spec.stages.map((stage) => (
+            <span key={stage}>{stage}</span>
+          ))}
+        </div>
+        <div className="curve-legend">
+          {spec.series.map((series) => (
+            <span className={series.tone ?? "normal"} key={series.label}>
+              <i /> {series.label}
+            </span>
+          ))}
+        </div>
+      </div>
+    );
+  } else if (spec.kind === "trace") {
+    body = (
+      <div className="trace-diagram">
+        {spec.spans.map((span) => (
+          <div className={span.tone ?? "normal"} key={span.label}>
+            <div
+              className="trace-label"
+              style={{ paddingLeft: `${span.depth * 16}px` }}
+            >
+              <b>{span.label}</b>
+              <small>{span.detail}</small>
+            </div>
+            <div className="trace-track">
+              <span
+                style={{
+                  left: `${span.start}%`,
+                  width: `${span.end - span.start}%`,
+                }}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  } else if (spec.kind === "loop") {
+    body = (
+      <div className="loop-diagram">
+        <div className="loop-cycle">
+          {spec.steps.map((item, index) => (
+            <div className={item.tone ?? "normal"} key={item.label}>
+              <span>0{index + 1}</span>
+              <b>{item.label}</b>
+              <small>{item.detail}</small>
+            </div>
+          ))}
+        </div>
+        <p className="loop-return">↺ 未满足退出条件时回到“观察”</p>
+        <div className="loop-exits">
+          <b>退出条件</b>
+          {spec.exits.map((item) => (
+            <span key={item}>{item}</span>
+          ))}
+        </div>
+      </div>
+    );
+  } else if (spec.kind === "hub") {
+    body = (
+      <div className="hub-diagram">
+        <div className={`hub-center ${spec.center.tone ?? "normal"}`}>
+          <b>{spec.center.label}</b>
+          <span>{spec.center.detail}</span>
+        </div>
+        <div className="hub-line" aria-hidden="true" />
+        <div className="hub-nodes">
+          {spec.nodes.map((node) => (
+            <div className={node.tone ?? "normal"} key={node.label}>
+              <b>{node.label}</b>
+              <span>{node.detail}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  } else {
+    body = (
+      <div className="positions-diagram">
+        {spec.zones.map((zone, index) => (
+          <div className={zone.tone ?? "normal"} key={zone.label}>
+            <span>0{index + 1}</span>
+            <b>{zone.label}</b>
+            <small>{zone.detail}</small>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  return (
+    <div className={`diagram lesson-diagram ${spec.kind}`}>
+      <div className="diagram-title">
+        <b>{spec.title}</b>
+        <span>{diagramKinds[spec.kind]}</span>
+      </div>
+      {body}
+      <p className="diagram-note">{spec.note}</p>
+    </div>
+  );
+}
+
 export function GuideBody({
   g,
   lesson,
@@ -366,8 +795,13 @@ export function GuideBody({
   const type = courseTypeFor(lesson.id),
     meta = courseTypeMeta[type],
     [, input = "", expected = ""] = g.variants[variant] ?? ["", "", ""];
+  const diagram = type === "simulation" ? diagramFor(lesson.id) : undefined;
   const draftKey = `${draftPrefix}:v${variant}`,
     reasoningKey = `${draftPrefix}:reasoning`;
+  useEffect(() => {
+    select(0);
+    pick(0);
+  }, [lesson.id]);
   return (
     <div className="guide">
       <div className="goal">
@@ -385,30 +819,34 @@ export function GuideBody({
       ))}
       <h2 id="flow">{meta.flowLabel}</h2>
       <p className="guide-hint">{meta.practiceHint}</p>
-      <div className="diagram">
-        <div className="steps" data-steps={g.flow.length}>
-          {g.flow.map(([label], i) => (
-            <button
-              type="button"
-              key={label}
-              aria-pressed={step === i}
-              onClick={() => select(i)}
-            >
-              <span>0{i + 1}</span>
-              {label}
-              {i < g.flow.length - 1 && <ArrowRight size={15} />}
-            </button>
-          ))}
+      {diagram ? (
+        <LessonDiagram spec={diagram} />
+      ) : (
+        <div className="diagram">
+          <div className="steps" data-steps={g.flow.length}>
+            {g.flow.map(([label], i) => (
+              <button
+                type="button"
+                key={label}
+                aria-pressed={step === i}
+                onClick={() => select(i)}
+              >
+                <span>0{i + 1}</span>
+                {label}
+                {i < g.flow.length - 1 && <ArrowRight size={15} />}
+              </button>
+            ))}
+          </div>
+          <p aria-live="polite">{g.flow[step][1]}</p>
+          <button
+            className="text"
+            onClick={() => select((step + 1) % g.flow.length)}
+          >
+            {step === g.flow.length - 1 ? "回到第一步" : "下一步"}
+            <ChevronRight size={15} />
+          </button>
         </div>
-        <p aria-live="polite">{g.flow[step][1]}</p>
-        <button
-          className="text"
-          onClick={() => select((step + 1) % g.flow.length)}
-        >
-          {step === g.flow.length - 1 ? "回到第一步" : "下一步"}
-          <ChevronRight size={15} />
-        </button>
-      </div>
+      )}
       {meta.showCases && (
         <>
           <h2 id="cases">{meta.casesLabel}</h2>

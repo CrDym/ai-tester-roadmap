@@ -20,11 +20,11 @@ export const courseTypeMeta = {
     label: "系统推演课",
     short: "系统推演",
     outcome: "能预测关键环节，并用证据或状态变化解释判断。",
-    description: "沿状态、变量和证据链逐步推演，理解系统为什么得到当前结果。",
+    description:
+      "沿系统流程、状态变化或验证路线逐步推演，理解一个结论怎样产生。",
     practiceLabel: "预测与解释",
-    practiceHint:
-      "切换流程节点，先预测接下来会发生什么，再查看每一步的判断依据。",
-    flowLabel: "系统推演",
+    practiceHint: "先看清图形表示什么，再预测变化并对照依据。",
+    flowLabel: "推演图解",
     casesLabel: "",
     showCases: false,
     taskLabel: "应用任务",

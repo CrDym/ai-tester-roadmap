@@ -22,7 +22,7 @@ const bundle = await build({
       },
       load(id) {
         if (id === "content-check")
-          return 'export * from "/src/foundations/model.ts";export * from "/src/foundations/courseTypes.ts";export * from "/src/foundations/interview.ts";export * from "/src/data.ts";export * from "/src/practice.ts"';
+          return 'export * from "/src/foundations/model.ts";export * from "/src/foundations/courseTypes.ts";export * from "/src/foundations/interview.ts";export * from "/src/foundations/diagrams.ts";export * from "/src/data.ts";export * from "/src/practice.ts"';
       },
     },
   ],
@@ -34,6 +34,7 @@ const {
   courseTypeOrder,
   interviewFor,
   interviewKeys,
+  diagramFor,
   lessons,
   chapters,
   schedule,
@@ -96,6 +97,8 @@ assert.deepEqual(
 let runs = 0,
   batch = 0,
   caseRows = 0,
+  diagrams = 0,
+  diagramTypes = new Set(),
   typeCounts = { lab: 0, simulation: 0, decision: 0 };
 for (const [id, g] of Object.entries(model)) {
   const courseType = courseTypeFor(id);
@@ -113,6 +116,14 @@ for (const [id, g] of Object.entries(model)) {
     id,
   );
   assert.equal(new Set(g.related).size, 3, id);
+  if (courseType === "simulation") {
+    const diagram = diagramFor(id);
+    assert(diagram, id + " simulation diagram");
+    assert(diagram.title.trim(), id + " diagram title");
+    assert(diagram.note.trim(), id + " diagram note");
+    diagrams++;
+    diagramTypes.add(diagram.kind);
+  }
   assert(
     g.flow.length >= 2 && g.flow.length <= 6,
     id + " flow length " + g.flow.length,
@@ -163,4 +174,11 @@ console.log(
     " lessons mapped to " +
     interviewKeys().sources.length +
     " curated public question sources.",
+);
+console.log(
+  "Concept diagrams: " +
+    diagrams +
+    " simulation lessons use " +
+    diagramTypes.size +
+    " content-specific diagram types.",
 );
