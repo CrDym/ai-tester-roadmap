@@ -1,0 +1,29 @@
+name: 课程纠错与失效链接
+description: 指出概念、图解、测验答案、示例输出或参考资料中的问题。
+title: "[纠错] "
+body:
+  - type: input
+    id: location
+    attributes:
+      label: 具体位置
+      description: 填写章节号、题目位置或页面链接。工具和招聘资料也可直接填写名称。
+      placeholder: "例如 5.6 混合检索，课后自测第 2 题"
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: 哪里有问题
+      description: 简述原文、计算过程或失效地址及其问题。请勿粘贴内部资料或个人信息。
+    validations:
+      required: true
+  - type: textarea
+    id: correction
+    attributes:
+      label: 建议如何修改
+      description: 可以附修正后的表述、预期输出、反例或替代链接。
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 参考依据
+      description: 如有公开文档或可复现的计算过程，请一并提供。涉及版本差异时请注明版本。

@@ -1,5 +1,10 @@
 # 版本记录
 
+## 开源许可与社区贡献 · 2026-12-24
+
+- 添加 [MIT 许可证](LICENSE)和[贡献指南](CONTRIBUTING.md)，说明课程修订、数据保护和验证流程。
+- [提交反馈](https://github.com/CrDym/ai-tester-roadmap/issues/new/choose)时，可选择功能故障、课程纠错与失效链接、功能建议三种表单。
+
 ## 站内更新日志 · 2026-12-24
 
 - 在侧栏“资源与成长”中新增[更新日志](https://crdym.github.io/ai-tester-roadmap/#changelog)，按日期汇总面向学习者的变化，提供站内直达链接和完整记录入口。

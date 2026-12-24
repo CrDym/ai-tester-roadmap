@@ -1,0 +1,45 @@
+name: 功能故障
+description: 报告页面异常、学习进度、离线访问或代码运行问题。
+title: "[故障] "
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Issue 公开可见。请使用模拟数据复现，截图前遮挡个人信息。
+        请勿上传学习记录备份、密钥或含有私人笔记的日志。
+  - type: input
+    id: page
+    attributes:
+      label: 出现问题的页面
+      placeholder: "例如 1.4 接口契约的代码实验，或页面链接"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 如何复现
+      description: 从哪个页面开始？依次做了哪些操作？如涉及离线使用，请注明在哪一步断网。
+      placeholder: |
+        1. 打开……
+        2. 点击……
+        3. 刷新页面……
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果
+      description: 描述看到的现象，可附脱敏后的报错或截图。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期结果
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 设备、系统与浏览器
+      placeholder: "例如 iPhone 15，iOS 18，Safari 18，在线访问"

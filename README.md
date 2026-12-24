@@ -7,12 +7,13 @@
 
 从软件测试、Python 自动化和大模型基础，到 RAG、Agent、AI 评测、性能、安全与测试平台，提供可运行、可验证、可离线使用的学习路径。
 
-[在线体验](https://crdym.github.io/ai-tester-roadmap/) · [问题反馈](https://github.com/CrDym/ai-tester-roadmap/issues) · [招聘调研](./AI测试工程师招聘与技能树.md) · [更新日志](https://crdym.github.io/ai-tester-roadmap/#changelog)
+[在线体验](https://crdym.github.io/ai-tester-roadmap/) · [问题反馈](https://github.com/CrDym/ai-tester-roadmap/issues/new/choose) · [贡献指南](./CONTRIBUTING.md) · [招聘调研](./AI测试工程师招聘与技能树.md) · [更新日志](https://crdym.github.io/ai-tester-roadmap/#changelog)
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-7c3aed?style=flat-square)](https://crdym.github.io/ai-tester-roadmap/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white&style=flat-square)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white&style=flat-square)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white&style=flat-square)](https://vite.dev/)
+[![License MIT](https://img.shields.io/badge/License-MIT-2ea44f?style=flat-square)](./LICENSE)
 [![Last Commit](https://img.shields.io/github/last-commit/CrDym/ai-tester-roadmap?style=flat-square)](https://github.com/CrDym/ai-tester-roadmap/commits/main)
 
 </div>
@@ -175,15 +176,9 @@ npx playwright install chromium webkit
 
 ## 参与贡献
 
-欢迎提交内容纠错、失效链接、体验改进和测试建议。
+欢迎[报告功能故障](https://github.com/CrDym/ai-tester-roadmap/issues/new?template=01-bug.yml)、[纠正课程或失效链接](https://github.com/CrDym/ai-tester-roadmap/issues/new?template=02-content.yml)，也可以[提出功能建议](https://github.com/CrDym/ai-tester-roadmap/issues/new?template=03-feature.yml)。请勿在公开反馈中上传学习备份或敏感数据。
 
-1. 先通过 [Issues](https://github.com/CrDym/ai-tester-roadmap/issues) 描述问题或建议。
-2. Fork 仓库并从 `main` 创建分支，例如 `fix/lesson-5.3` 或 `feat/search-filter`。
-3. 修改课程内容或代码，并同步更新相关测试与文档。
-4. 提交前运行 `npm run check` 和 `npm run build`，涉及浏览器交互时补充对应回归结果。
-5. 提交 Pull Request，说明变更内容、验证方式和影响范围。
-
-课程内容修订请尽量提供来源、适用章节 ID，以及需要人工复核的边界。不要在示例或测试中加入真实密钥、个人信息、生产租户数据或未脱敏业务日志。
+想直接修改课程或代码？[贡献指南](./CONTRIBUTING.md)列出了相关文件、验证命令和 Pull Request 流程。
 
 ## 使用边界
 
@@ -194,4 +189,4 @@ npx playwright install chromium webkit
 
 ## License
 
-本仓库目前尚未添加独立的开源许可证。复用、再分发代码或接受外部贡献前，请先添加合适的 `LICENSE` 文件。
+本项目采用 [MIT 许可证](./LICENSE)。使用或分发本项目的副本或实质性部分时，请保留版权与许可声明。第三方依赖和引用资料遵循各自的授权条款。

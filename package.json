@@ -1,5 +1,6 @@
 {
   "name": "ai-tester-roadmap",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {
