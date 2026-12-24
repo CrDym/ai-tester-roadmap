@@ -160,12 +160,18 @@ try {
   let count = 0;
   for (let i = 1; i <= size; i++) {
     await visit(i);
-    assert.equal(await p.locator("tbody tr").count(), 3);
-    await p.locator(".steps button").last().click();
+    const lab = (await p.locator(".guide .runtime").count()) === 1;
     assert.equal(
-      await p.locator(".steps button").last().getAttribute("aria-pressed"),
-      "true",
+      await p.locator("#cases + table tbody tr").count(),
+      lab ? 3 : 0,
     );
+    assert.equal(await p.locator(".reasoning-box").count(), lab ? 0 : 1);
+    if (await p.locator(".steps").count()) {
+      const step = p.locator(".steps button").last();
+      await step.click();
+      assert.equal(await step.getAttribute("aria-pressed"), "true");
+    } else await p.locator(".lesson-diagram").waitFor();
+    assert.equal(await p.locator(".lesson-result").count(), 1);
     for (const option of await p.locator(".choices button").all()) {
       await option.click();
       await p.getByText("运行代码", { exact: true }).click();
@@ -180,7 +186,7 @@ try {
       count++;
     }
     if (i === Math.min(10, size)) {
-      await p.locator("#code").scrollIntoViewIfNeeded();
+      await p.locator("#practice").scrollIntoViewIfNeeded();
       await p.screenshot({ path: "output/playwright/" + shot + "-code.png" });
     }
   }

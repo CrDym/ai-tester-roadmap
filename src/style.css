@@ -1858,3 +1858,144 @@ pre {
   font-size: 13px;
   line-height: 2;
 }
+
+/* Guidance at transitions between study, practice and review. */
+.lesson-back {
+  margin-bottom: 16px;
+}
+.today-followup:not(:empty) {
+  margin-top: 12px;
+}
+.lesson-result,
+.mock-followup {
+  background: var(--light);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 18px;
+  line-height: 1.6;
+}
+.lesson-result [role="status"] {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.lesson-result [role="status"] span {
+  font-size: 13px;
+  color: var(--sub);
+}
+.lesson-result p,
+.mock-followup p,
+.diagnostic-result p {
+  font-size: 14px;
+  margin: 8px 0;
+  line-height: 1.7;
+}
+.lesson-continue,
+.diagnosis-item {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin-top: 12px;
+}
+.mock-followup {
+  margin: 18px 0;
+}
+.mock-followup a,
+.diagnostic-result > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--paper);
+  border-radius: 8px;
+  font-weight: 600;
+  margin-top: 6px;
+}
+.diagnostic-result > button {
+  width: 100%;
+  margin-top: 14px;
+}
+.diagnostic-result details {
+  margin-top: 10px;
+}
+.diagnostic-result summary {
+  font-size: 14px;
+}
+.diagnosis-item {
+  line-height: 1.65;
+}
+.skip-chapters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.skip-chapters label {
+  cursor: pointer;
+  align-items: center;
+}
+.plan-panel .tag,
+.diagnostic-card .row button,
+.today-card .tag {
+  flex-shrink: 0;
+}
+.diagnostic-question .soft {
+  height: auto;
+  min-height: 41px;
+  padding-block: 8px;
+  line-height: 1.6;
+}
+.diagnostic-question .soft[aria-pressed="false"] {
+  background: var(--light) !important;
+  color: var(--ink);
+  font-weight: 450;
+}
+.diagnostic-question .soft:hover {
+  box-shadow: inset 0 0 0 1px var(--violet);
+}
+.today-grid button small {
+  white-space: normal;
+  line-height: 1.55;
+}
+.review-date {
+  background: var(--light);
+  padding: 12px;
+  border-radius: 10px;
+}
+@media (max-width: 600px) {
+  .plan-panel .row,
+  .diagnostic-card .row,
+  .today-card .title {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .week small {
+    float: none;
+    display: block;
+    color: var(--sub);
+  }
+  .diagnostic-question .actions,
+  .plan-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lesson-result {
+    padding: 12px;
+  }
+  .foot {
+    flex-wrap: wrap;
+  }
+}
+.lesson-continue .primary {
+  width: 100%;
+  justify-content: space-between;
+  height: auto;
+  min-height: 42px;
+  padding-block: 10px;
+  line-height: 1.5;
+}
+.lesson-continue svg {
+  flex-shrink: 0;
+}

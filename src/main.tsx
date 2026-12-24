@@ -83,6 +83,7 @@ import {
   diagnosticResult,
   loadStore,
   localDate,
+  lessonMinutes,
   nextReview,
   parseBackup,
   saveStore,
@@ -162,6 +163,7 @@ const pc = (a: number, b: number) => (b ? Math.round((100 * a) / b) : 0);
 const go = (path: string) => {
   location.hash = path;
 };
+const labsForChapter = (c: number) => [c, c + labs.length];
 const link = (l: Lesson) => "lesson/" + l.id;
 const prior = (c: number) => "P" + chapters[c].p;
 function Badge({ c }: { c: number }) {
@@ -347,6 +349,8 @@ function App() {
     [searchIndexState, setSearchIndexState] = useState<
       "idle" | "loading" | "ready" | "error"
     >("idle"),
+    [correction, setCorrection] = useState(""),
+    [returnTo, setReturnTo] = useState(""),
     lastInputAt = useRef(Date.now());
   const change = (v: Partial<Store>) => set((prev) => ({ ...prev, ...v }));
   const flip = (k: "done" | "stars" | "practice" | "tasks", id: string) =>
@@ -402,11 +406,29 @@ function App() {
   const last = s.read
     .map((id) => lessons.find((l) => l.id === id)!)
     .find((l) => plannedLessons.some((item) => item.id === l.id));
-  const next =
-    last ||
-    plannedLessons[0] ||
-    lessons.find((lesson) => !done(lesson)) ||
-    lessons[0];
+  const next = last || plannedLessons[0];
+  const nextPath = next
+    ? link(next)
+    : adaptive.skippedByDiagnostic
+      ? "path"
+      : "labs/projects";
+  const nextLabel = next
+    ? last
+      ? "继续学习"
+      : s.done.length
+        ? "学习下一课"
+        : "开始学习"
+    : adaptive.skippedByDiagnostic
+      ? "调整跳过的章节"
+      : "前往综合项目";
+  const nextHint = next
+    ? (last ? "上次读到这里" : "按路线顺序") +
+      " · 约 " +
+      lessonMinutes(next) +
+      " 分钟"
+    : adaptive.skippedByDiagnostic
+      ? "还有 " + adaptive.skippedByDiagnostic + " 节已跳过"
+      : "全部课程已掌握";
   const wrong = bank.filter(
       (q) => s.answers[q.key] && s.answers[q.key] !== q.a,
     ),
@@ -417,22 +439,39 @@ function App() {
     const review = s.review[question.key];
     return review && review.due <= today;
   });
+  const upcoming = Object.values(s.review)
+    .map((item) => item.due)
+    .filter((date) => date > today)
+    .sort();
+  const reviewHint = upcoming.length
+    ? (upcoming[0] === addDays(today, 1) ? "明天" : upcoming[0]) +
+      "复习 " +
+      upcoming.filter((date) => date === upcoming[0]).length +
+      " 道题"
+    : "完成自测后自动安排复习";
   const streak = studyStreak(s.activity);
-  const nextLab = Array.from({ length: 24 }, (_, index) => index).find(
-    (index) => !s.practice.includes(String(index)),
-  );
+  const chapterLabs = next ? labsForChapter(next.c) : [];
+  const nextLab = [
+    ...chapterLabs,
+    ...Array.from({ length: labs.length + scripts.length }, (_, i) => i),
+  ].find((i) => !s.practice.includes(String(i)));
   const hasLearningData =
     s.done.length > 0 ||
     Object.keys(s.answers).length > 0 ||
     Object.keys(s.drafts).length > 0;
   const backupOld =
     hasLearningData &&
-    (!s.backupAt || daysBetween(localDate(new Date(s.backupAt)), today) >= 14);
+    daysBetween(
+      s.backupAt
+        ? localDate(new Date(s.backupAt))
+        : Object.keys(s.activity).sort()[0] || today,
+      today,
+    ) >= 14;
   const week =
     Math.max(
       0,
       adaptive.weeks.findIndex((item) =>
-        item.lessons.some((lesson) => lesson.id === next.id),
+        item.lessons.some((lesson) => lesson.id === next?.id),
       ),
     ) + 1;
   const match = weights[s.role].reduce(
@@ -521,7 +560,10 @@ function App() {
     };
   }, []);
   useEffect(() => {
-    const route = () => {
+    const route = (event: HashChangeEvent) => {
+      const from = new URL(event.oldURL).hash.slice(1);
+      setCorrection("");
+      setReturnTo(from);
       setHash(location.hash.slice(1));
       window.scrollTo(0, 0);
       open(false);
@@ -560,7 +602,15 @@ function App() {
         (q) => !onlyWrong || wrong.some((w) => w.key === q.key),
       )}
       s={s}
-      answer={answerQuestion}
+      answer={(key, value) => {
+        if (onlyWrong)
+          setCorrection(
+            wrong.find((q) => q.key === key)?.a === value
+              ? l.title + " · 已订正"
+              : "",
+          );
+        answerQuestion(key, value);
+      }}
     />
   );
   const stats = (
@@ -575,7 +625,7 @@ function App() {
             <I size={24} />
           </span>
           <span>
-            {["总体进度", "已学知识点", "完成实验", "测验正确率"][i]}
+            {["总体进度", "已掌握知识点", "完成实验", "测验正确率"][i]}
             <strong>
               {
                 [
@@ -656,6 +706,12 @@ function App() {
       ))}
     </select>
   );
+  const continueButton = (
+    <button className="text" onClick={() => go(nextPath)}>
+      {nextLabel}
+      {next && " · " + next.id + " " + next.title} <ArrowRight size={15} />
+    </button>
+  );
   const home = (
     <>
       <div className="hero">
@@ -667,12 +723,8 @@ function App() {
           <h1>AI 测试工程师成长之路</h1>
           <p>从软件测试到大模型评测，系统掌握 AI 测试核心技能。</p>
           <div className="actions">
-            <button className="primary" onClick={() => go(link(next))}>
-              {s.done.length === 133
-                ? "复习课程"
-                : s.read.length
-                  ? "继续学习"
-                  : "开始学习"}
+            <button className="primary" onClick={() => go(nextPath)}>
+              {nextLabel}
               <ArrowRight size={17} />
             </button>
             <button className="secondary" onClick={() => go("tree")}>
@@ -692,6 +744,12 @@ function App() {
             <p>
               接口、用例、缺陷和回归能力都能继续用。先选一个熟悉入口，把断言对象从页面和接口扩展到模型、证据链与系统状态。
             </p>
+            <button className="text" onClick={() => go("path")}>
+              {s.plan.useDiagnostic
+                ? "查看诊断与路线"
+                : "不确定从哪开始？做 11 题诊断"}{" "}
+              <ArrowRight size={15} />
+            </button>
           </div>
           <div className="transition-grid">
             {[
@@ -714,11 +772,9 @@ function App() {
           <div>
             <h2>今天学什么</h2>
             <p>
-              已连续学习 {streak} 天 · 今天已安排{" "}
-              {(todayActivity?.lessons.length || 0) +
-                (todayActivity?.reviews || 0) +
-                (todayActivity?.labs.length || 0)}{" "}
-              项
+              连续学习 {streak} 天 · 今日读过{" "}
+              {todayActivity?.lessons.length || 0} 节 · 作答{" "}
+              {todayActivity?.reviews || 0} 次
             </p>
           </div>
           <span className="tag">
@@ -726,24 +782,26 @@ function App() {
           </span>
         </div>
         <div className="today-grid">
-          <button onClick={() => go(link(next))}>
+          <button onClick={() => go(nextPath)}>
             <BookOpen size={20} />
             <span>
-              <b>学习下一课</b>
-              <small>
-                {next.title} · {courseTypeMeta[courseTypeFor(next.id)].short}
-              </small>
+              <b>{next ? next.id + " " + next.title : nextLabel}</b>
+              <small>{nextHint}</small>
             </span>
             <ArrowRight size={17} />
           </button>
           <button onClick={() => go("me/due")}>
             <RefreshCw size={20} />
             <span>
-              <b>{dueQuestions.length ? "完成今日复习" : "复习队列已清空"}</b>
-              <small>
+              <b>
                 {dueQuestions.length
-                  ? `${dueQuestions.length} 道题已到复习时间`
-                  : "答完课程题后，这里会自动安排间隔复习"}
+                  ? "今日待复习 " + dueQuestions.length + " 道"
+                  : upcoming.length
+                    ? "今天没有到期题"
+                    : "间隔复习"}
+              </b>
+              <small>
+                {dueQuestions.length ? "重新作答，查看解析" : reviewHint}
               </small>
             </span>
             <ArrowRight size={17} />
@@ -755,17 +813,37 @@ function App() {
           >
             <FlaskConical size={20} />
             <span>
-              <b>{nextLab === undefined ? "完成综合项目" : "做一项实验"}</b>
+              <b>
+                {nextLab === undefined
+                  ? "完成综合项目"
+                  : chapterLabs.includes(nextLab)
+                    ? "本章配套实验"
+                    : "做一项实验"}
+              </b>
               <small>
                 {nextLab === undefined
                   ? "用三个项目检查综合能力"
-                  : nextLab >= 13
-                    ? scripts[nextLab - 13][0]
+                  : nextLab >= labs.length
+                    ? scripts[nextLab - labs.length][0]
                     : labs[nextLab][0]}
               </small>
             </span>
             <ArrowRight size={17} />
           </button>
+        </div>
+        <div className="actions today-followup">
+          {!!wrong.length && (
+            <button className="text" onClick={() => go("me/review")}>
+              订正 {wrong.length} 道错题 <ChevronRight size={15} />
+            </button>
+          )}
+          {(s.mock.active ||
+            s.mock.history[0]?.items.some((item) => item.rating === 0)) && (
+            <button className="text" onClick={() => go("jobs/mock")}>
+              {s.mock.active ? "继续模拟面试" : "复盘上次面试"}{" "}
+              <ChevronRight size={15} />
+            </button>
+          )}
         </div>
         {backupOld && (
           <button className="backup-reminder" onClick={() => go("me/backup")}>
@@ -802,7 +880,9 @@ function App() {
               <span className="tag">
                 {adaptive.weeks.length
                   ? `第 ${week || 1} / ${adaptive.weeks.length} 周`
-                  : "当前路线已完成"}
+                  : adaptive.skippedByDiagnostic
+                    ? "路线内已学完"
+                    : "全部课程已掌握"}
               </span>
             </div>
             <button className="row" onClick={() => go("path/" + (week || 1))}>
@@ -861,21 +941,37 @@ function App() {
       type = courseTypeFor(id),
       typeMeta = courseTypeMeta[type];
     const guide = guides[id];
+    const fromLabel = returnTo.startsWith("path")
+      ? "学习路线"
+      : returnTo.startsWith("jobs/mock")
+        ? "面试复盘"
+        : returnTo === "me/review"
+          ? "错题本"
+          : returnTo === "me/due"
+            ? "今日复习"
+            : "";
+    const selfTest = questions(l);
+    const answered = selfTest.filter((q) => s.answers[q.key]);
+    const mistakes = answered.filter((q) => s.answers[q.key] !== q.a);
+    const firstReview = answered
+      .map((q) => s.review[q.key]?.due)
+      .filter(Boolean)
+      .sort()[0];
+    const finished = ch.items.filter(done).length;
     return (
       <>
-        <button
-          className="text back"
-          onClick={() =>
-            go(
-              page === "courses" && Number(param) === c + 1
-                ? "courses"
-                : "courses/" + (c + 1),
-            )
-          }
-        >
-          <ChevronLeft size={16} />
-          {ch.name}
-        </button>
+        <div className="actions lesson-back">
+          {fromLabel && (
+            <button className="text" onClick={() => go(returnTo)}>
+              <ChevronLeft size={16} />
+              返回{fromLabel}
+            </button>
+          )}
+          <button className="text" onClick={() => go("courses/" + (c + 1))}>
+            {!fromLabel && <ChevronLeft size={16} />}
+            {ch.name}
+          </button>
+        </div>
         <div className="reader">
           <aside className="card index">
             <h3>第 {fmt(c + 1)} 章</h3>
@@ -959,13 +1055,13 @@ function App() {
                   把输入、预期、实际结果和判断依据写进笔记。以下为本章配套实验。
                 </p>
                 <div className="actions">
-                  {[c, c + 13].map((i) => (
+                  {labsForChapter(c).map((i) => (
                     <button
                       key={i}
                       className="soft"
                       onClick={() => go("labs/" + i)}
                     >
-                      {i < 13 ? labs[i][0] : scripts[c][0]}
+                      {i < labs.length ? labs[i][0] : scripts[c][0]}
                       <ArrowUpRight size={16} />
                     </button>
                   ))}
@@ -1005,6 +1101,69 @@ function App() {
               }
               placeholder="写下判断依据、验证步骤或还没想通的问题，自动保存在本机…"
             />
+            <section className="lesson-result" aria-label="本节学习小结">
+              <div role="status">
+                <b>
+                  {done(l)
+                    ? finished === ch.items.length
+                      ? "本章已全部掌握"
+                      : "本节已标记掌握"
+                    : "本节学习小结"}
+                </b>
+                <span>
+                  本章掌握 {finished} / {ch.items.length}
+                </span>
+              </div>
+              <Bar value={rate(ch.items)} />
+              <p>
+                自测答对 {answered.length - mistakes.length} / {selfTest.length}{" "}
+                题{mistakes.length > 0 && " · 答错 " + mistakes.length + " 题"}
+                {answered.length < selfTest.length &&
+                  " · 还有 " + (selfTest.length - answered.length) + " 题未答"}
+              </p>
+              <div className="actions">
+                {answered.length < selfTest.length && (
+                  <button
+                    className="text"
+                    onClick={() =>
+                      document
+                        .querySelector<HTMLButtonElement>(
+                          "article .question > button:enabled",
+                        )
+                        ?.focus()
+                    }
+                  >
+                    继续自测
+                  </button>
+                )}
+                {!!mistakes.length && (
+                  <button className="text" onClick={() => go("me/review")}>
+                    去订正错题
+                  </button>
+                )}
+                {firstReview && (
+                  <button className="text" onClick={() => go("me/due")}>
+                    {firstReview <= today
+                      ? "今天有题待复习"
+                      : "下次复习 · " + firstReview}
+                  </button>
+                )}
+              </div>
+              {done(l) && (
+                <div className="lesson-continue">
+                  <button className="primary" onClick={() => go(nextPath)}>
+                    {next
+                      ? (last ? "继续上次课程" : "按路线学习") +
+                        " · " +
+                        next.id +
+                        " " +
+                        next.title
+                      : nextLabel}
+                    <ArrowRight size={16} />
+                  </button>
+                </div>
+              )}
+            </section>
             <div className="actions foot">
               <button
                 disabled={!idx}
@@ -1012,12 +1171,15 @@ function App() {
               >
                 上一节
               </button>
-              <button className="primary" onClick={() => flip("done", id)}>
+              <button
+                className={done(l) ? "soft" : "primary"}
+                onClick={() => flip("done", id)}
+              >
                 <Check size={16} />
                 {done(l) ? "已掌握 · 撤销" : "标记掌握"}
               </button>
               <button
-                disabled={idx === 132}
+                disabled={idx === lessons.length - 1}
                 onClick={() => go(link(lessons[idx + 1]))}
               >
                 下一节
@@ -1036,9 +1198,10 @@ function App() {
     <>
       <Heading
         title="个性化学习路线"
-        sub="先做能力诊断，再按目标岗位、每周时间和当前进度自动重排剩余课程。"
+        sub="可以直接按路线学习，也可以先做诊断，找出需要补习的章节。"
       />
       <PlanPanel
+        start={next && continueButton}
         plan={s.plan}
         role={s.role}
         adaptive={adaptive}
@@ -1046,8 +1209,18 @@ function App() {
       />
       {!adaptive.weeks.length && (
         <section className="card pad">
-          <h2>当前路线已经完成</h2>
-          <p>可以重新诊断、调整目标日期，或前往错题和综合项目继续巩固。</p>
+          <h2>
+            {adaptive.skippedByDiagnostic
+              ? "路线内暂无待学课程"
+              : "全部课程已掌握"}
+          </h2>
+          <p>
+            {adaptive.skippedByDiagnostic
+              ? "已跳过 " +
+                adaptive.skippedByDiagnostic +
+                " 节，取消上方勾选即可恢复。跳过的课不计入掌握进度。"
+              : "可以前往综合项目检验掌握情况。"}
+          </p>
           <button className="primary" onClick={() => go("labs/projects")}>
             前往综合项目
           </button>
@@ -1062,7 +1235,8 @@ function App() {
           <summary>
             第 {fmt(i + 1)} 周　{item.title}{" "}
             <small>
-              {Math.round(item.minutes / 6) / 10} 小时 · {rate(item.lessons)}%
+              {Math.round(item.minutes / 6) / 10} 小时 · 待学{" "}
+              {item.lessons.length} 节
             </small>
           </summary>
           <p className="week-date">
@@ -1118,27 +1292,45 @@ function App() {
               答对后按 1、3、7、14、30、60
               天逐步延长复习间隔，答错会在次日重新出现。
             </p>
-            {!dueQuestions.length ? (
-              <p>
-                今天没有到期题目。完成课程自测后，系统会自动安排下一次复习。
+            <DailyReview list={dueQuestions} s={s} answer={answerQuestion} />
+            {!!upcoming.length && (
+              <p className="review-date">
+                {reviewHint}
+                {upcoming[0] === addDays(today, 1) && " · " + upcoming[0]}
               </p>
-            ) : (
-              <Quiz
-                key="due"
-                list={dueQuestions}
-                s={s}
-                answer={answerQuestion}
-              />
             )}
+            <div className="actions">
+              {!!wrong.length && (
+                <button className="text" onClick={() => go("me/review")}>
+                  订正 {wrong.length} 道错题
+                </button>
+              )}
+              {continueButton}
+            </div>
           </>
         ) : param === "review" ? (
           <>
             <h2>
               已作答 {attempts} / {bank.length}
             </h2>
-            {!wrong.length && <p>暂无错题。完成课程测验后，可在这里回练。</p>}
+            <p role="status">
+              {correction}
+              {correction && "。"}
+              {!wrong.length && "暂无错题。"}
+              {!wrong.length && !dueQuestions.length && reviewHint}
+            </p>
+            {!!dueQuestions.length && (
+              <button className="text" onClick={() => go("me/due")}>
+                还有 {dueQuestions.length} 道到期题待复习
+              </button>
+            )}
+            {!wrong.length && continueButton}
             {lessons
               .filter((l) => wrong.some((w) => w.l === l))
+              .sort(
+                (a, b) =>
+                  Number(returnTo === link(b)) - Number(returnTo === link(a)),
+              )
               .map((l) => (
                 <div key={l.id}>
                   {lessonRow(l)}
@@ -1159,9 +1351,7 @@ function App() {
                 {param === "notes" && <p className="note">{s.notes[id]}</p>}
               </div>
             ))}
-            <button className="text" onClick={() => go(link(next))}>
-              前往学习 · {next.title} →
-            </button>
+            {continueButton}
           </>
         )}
       </section>
@@ -1183,6 +1373,11 @@ function App() {
         <Interview
           key={param}
           mock={param === "mock"}
+          historyIndex={
+            s.mock.history[Number(hash.split("/")[2])]
+              ? Number(hash.split("/")[2])
+              : 0
+          }
           s={s}
           setMock={(mock) => change({ mock })}
         />
@@ -1508,11 +1703,13 @@ function StorageAlert({
 }
 
 function PlanPanel({
+  start,
   plan,
   role,
   adaptive,
   setPlan,
 }: {
+  start?: React.ReactNode;
   plan: StudyPlan;
   role: number;
   adaptive: AdaptivePlan;
@@ -1520,6 +1717,13 @@ function PlanPanel({
 }) {
   const [showDiagnostic, setShowDiagnostic] = useState(!plan.useDiagnostic);
   const diagnosis = diagnosticResult(plan);
+  const resultRef = useRef<HTMLDivElement>(null);
+  const skipped =
+    plan.skippedChapters ??
+    (plan.useDiagnostic ? diagnosis.correct.map((q) => q.l.c) : []);
+  const missed = diagnosis.answered.filter(
+    (q) => !diagnosis.correct.includes(q),
+  );
   const planningBase =
     plan.startDate > localDate() ? plan.startDate : localDate();
   const presets: Record<
@@ -1546,6 +1750,7 @@ function PlanPanel({
         <div className="row">
           <div>
             <h2>路线设置</h2>
+            {start}
             <p>
               当前目标：{roles[role]}
               。每次进入本站都会从尚未掌握的内容重新排期。
@@ -1631,13 +1836,17 @@ function PlanPanel({
           </span>
           <span>
             预计完成：
-            <b>{adaptive.weeks.length ? adaptive.finishDate : "已完成"}</b>
+            <b>
+              {adaptive.weeks.length ? adaptive.finishDate : "暂无待学课程"}
+            </b>
           </span>
-          <span className={adaptive.onTrack ? "yes" : "no"}>
-            {adaptive.onTrack
-              ? `可在目标日期内完成（目标 ${adaptive.targetWeeks} 周）`
-              : `将晚于目标日期，需要增加每周时间或减少其他安排`}
-          </span>
+          {!!adaptive.weeks.length && (
+            <span className={adaptive.onTrack ? "yes" : "no"}>
+              {adaptive.onTrack
+                ? "可在目标日期内完成"
+                : "预计超过目标日期，可增加每周投入或调整目标日期"}
+            </span>
+          )}
         </div>
         <p className="muted">
           已标记掌握的课程会自动跳过。每周内容按当前目标岗位的章节权重排序。
@@ -1649,8 +1858,8 @@ function PlanPanel({
           <div>
             <h2>初始能力诊断</h2>
             <p>
-              11 道题对应 11
-              个模块，用于估算起点和调整目标周期，不会自动标记课程掌握。
+              每章 1
+              题。答对后可自行选择跳过章节，保留手动设置的日期和每周投入。
             </p>
           </div>
           <button
@@ -1664,26 +1873,82 @@ function PlanPanel({
                 : "开始诊断"}
           </button>
         </div>
-        {plan.useDiagnostic && (
-          <div className="diagnostic-result">
+        {plan.useDiagnostic && !showDiagnostic && (
+          <div className="diagnostic-result" ref={resultRef} tabIndex={-1}>
             <b>
-              已答对 {diagnosis.correct.length} / {diagnosticQuestions.length}
+              答对 {diagnosis.correct.length} / {diagnosticQuestions.length} ·
+              建议起点为
+              {presets[baselineFromDiagnostic(diagnosis.correct.length)].label}
             </b>
-            <label>
-              <input
-                type="checkbox"
-                checked={plan.useDiagnostic}
-                onChange={(event) =>
-                  setPlan({ ...plan, useDiagnostic: event.target.checked })
-                }
-              />
-              按诊断结果跳过答对模块（当前跳过 {adaptive.skippedByDiagnostic}{" "}
-              节）
-            </label>
+            <p>
+              {missed.length ? (
+                <a href={"#" + link(missed[0].l)}>
+                  建议补习 · {missed[0].l.id} {missed[0].l.title} →
+                </a>
+              ) : (
+                "每章只抽查了一题。建议先选一节课，用练习检验掌握程度。"
+              )}
+            </p>
+            {!!missed.length && (
+              <details>
+                <summary>查看 {missed.length} 道错题与解析</summary>
+                {missed.map((q) => (
+                  <div className="diagnosis-item" key={q.key}>
+                    <b>{q.q}</b>
+                    <p>
+                      你的选择为「{plan.diagnostic[q.l.c]}」。推荐「{q.a}」。
+                      {q.why}
+                    </p>
+                    <a href={"#" + link(q.l)}>
+                      补习 {q.l.id} {q.l.title} →
+                    </a>
+                  </div>
+                ))}
+              </details>
+            )}
+            {!!diagnosis.correct.length && (
+              <details open={skipped.length > 0}>
+                <summary>
+                  选择跳过的章节 · 已跳过 {adaptive.skippedByDiagnostic} 节
+                </summary>
+                <p>只勾选你已熟悉的章节。取消勾选即可恢复，跳过不算掌握。</p>
+                <div className="skip-chapters">
+                  {diagnosis.correct.map(({ l }) => (
+                    <label key={l.c}>
+                      <input
+                        type="checkbox"
+                        checked={skipped.includes(l.c)}
+                        onChange={(e) =>
+                          setPlan({
+                            ...plan,
+                            skippedChapters: e.target.checked
+                              ? [...skipped, l.c]
+                              : skipped.filter((c) => c !== l.c),
+                          })
+                        }
+                      />
+                      {chapters[l.c].name}
+                    </label>
+                  ))}
+                </div>
+                {!!skipped.length && (
+                  <button
+                    className="text"
+                    onClick={() => setPlan({ ...plan, skippedChapters: [] })}
+                  >
+                    恢复全部章节
+                  </button>
+                )}
+              </details>
+            )}
+            {start}
           </div>
         )}
         {showDiagnostic && (
           <div className="diagnostic-list">
+            <span className="muted" role="status">
+              已作答 {diagnosis.answered.length} / {diagnosticQuestions.length}
+            </span>
             {diagnosticQuestions.map((question, index) => {
               const chapter = String(question.l.c);
               const selected = plan.diagnostic[chapter];
@@ -1693,9 +1958,13 @@ function PlanPanel({
                     {index + 1}. {question.q}
                   </b>
                   <div className="actions">
-                    {[question.a, question.b].map((choice) => (
+                    {((index * 7 + 3) % 11 < 5
+                      ? [question.a, question.b]
+                      : [question.b, question.a]
+                    ).map((choice) => (
                       <button
                         key={choice}
+                        aria-pressed={selected === choice}
                         className={selected === choice ? "soft chosen" : "soft"}
                         onClick={() =>
                           setPlan({
@@ -1715,24 +1984,34 @@ function PlanPanel({
                 </div>
               );
             })}
+            {diagnosis.answered.length < diagnosticQuestions.length && (
+              <small>
+                尚未回答第{" "}
+                {diagnosticQuestions
+                  .map((q, i) => (!plan.diagnostic[q.l.c] ? i + 1 : null))
+                  .filter(Boolean)
+                  .join("、")}{" "}
+                题
+              </small>
+            )}
             <button
               className="primary"
               disabled={
                 diagnosis.answered.length !== diagnosticQuestions.length
               }
               onClick={() => {
-                const baseline = baselineFromDiagnostic(
-                  diagnosis.correct.length,
-                );
-                const preset = presets[baseline];
                 setPlan({
                   ...plan,
-                  baseline,
                   useDiagnostic: true,
-                  weeklyHours: preset.hours,
-                  targetDate: addDays(planningBase, preset.days),
+                  skippedChapters: skipped.filter((c) =>
+                    diagnosis.correct.some((q) => q.l.c === c),
+                  ),
                 });
                 setShowDiagnostic(false);
+                requestAnimationFrame(() => {
+                  resultRef.current?.focus({ preventScroll: true });
+                  resultRef.current?.scrollIntoView({ block: "center" });
+                });
               }}
             >
               应用诊断结果
@@ -1832,20 +2111,55 @@ function Radar({
     </>
   );
 }
-function Quiz({
-  list,
-  s,
-  answer,
-}: {
+type QuizProps = {
   list: typeof bank;
   s: Store;
   answer: (k: string, v: string) => void;
-}) {
+};
+
+function DailyReview({ list, s, answer }: QuizProps) {
+  // Hold the submitted question while its due date moves out of today's list.
+  const [submitted, setSubmitted] = useState<(typeof bank)[number]>();
+  const current = submitted ?? list[0];
+  if (!current)
+    return (
+      <p>
+        今天没有到期题目。
+        {!Object.keys(s.review).length && "完成课程自测后会自动安排复习。"}
+      </p>
+    );
+  return (
+    <div className="daily-review">
+      <Quiz
+        key={current.key}
+        list={[current]}
+        s={s}
+        fresh={!submitted}
+        answer={(key, value) => {
+          setSubmitted(current);
+          answer(key, value);
+        }}
+      />
+      {submitted && (
+        <div className="actions">
+          <button className="primary" onClick={() => setSubmitted(undefined)}>
+            {list.length ? "复习下一题" : "完成今日复习"}
+          </button>
+          <a href={"#" + link(current.l)}>
+            回看 {current.l.id} {current.l.title} →
+          </a>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Quiz({ list, s, answer, fresh }: QuizProps & { fresh?: boolean }) {
   const [retry, reset] = useState("");
   return (
     <>
       {list.map(({ q, a, b, key, why, l }, i) => {
-        const val = retry === key ? "" : s.answers[key];
+        const val = fresh || retry === key ? "" : s.answers[key];
         return (
           <div className="question" key={key}>
             <b>
@@ -1866,14 +2180,25 @@ function Quiz({
               </button>
             ))}
             {val && (
-              <div>
+              <div role="status">
                 <p>
                   {val === a ? "正确。" : "请复习。正确答案为「" + a + "」。"}
                   {why !== a && why}
                 </p>
-                <button className="text" onClick={() => reset(key)}>
-                  重新作答
-                </button>
+                <div className="actions">
+                  {fresh === undefined && (
+                    <button className="text" onClick={() => reset(key)}>
+                      重新作答
+                    </button>
+                  )}
+                  {s.review[key] && (
+                    <small className="muted">
+                      {s.review[key].due <= localDate()
+                        ? "已到复习时间"
+                        : "下次复习 · " + s.review[key].due}
+                    </small>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -2028,16 +2353,19 @@ function Labs({
   );
 }
 function Interview({
+  historyIndex,
   mock,
   s,
   setMock,
 }: {
+  historyIndex: number;
   mock: boolean;
   s: Store;
   setMock: (mock: Store["mock"]) => void;
 }) {
-  const [c, set] = useState(-1),
-    [historyIndex, selectHistory] = useState(0);
+  const [c, set] = useState(-1);
+  const selectHistory = (index: number) =>
+    go(index ? "jobs/mock/" + index : "jobs/mock");
   function startRound() {
     selectHistory(0);
     const pool = [...lessons];
@@ -2084,9 +2412,33 @@ function Interview({
         <section className="card pad mock-summary">
           {latest ? (
             <>
-              <span className="tag">最近一轮 · 已自动保存</span>
+              <span className="tag">
+                {historyIndex
+                  ? "倒数第 " + (historyIndex + 1) + " 轮"
+                  : "最近一轮"}{" "}
+                · 已自动保存
+              </span>
               <h2>自评掌握 {score} / 5</h2>
               <p>用时约 {minutes} 分钟。回答和自评已保存，可以展开逐题复盘。</p>
+              {score < latest.items.length && (
+                <div className="mock-followup">
+                  <b>建议回看这 {latest.items.length - score} 节课</b>
+                  <p>
+                    根据本轮自评整理。回到课程做自测后，系统会安排间隔复习。
+                  </p>
+                  {latest.items
+                    .filter((item) => item.rating === 0)
+                    .map((item) => {
+                      const l = lessons.find((l) => l.id === item.lessonId)!;
+                      return (
+                        <a key={l.id} href={"#" + link(l)}>
+                          {l.id} {l.title}
+                          <ArrowRight size={15} />
+                        </a>
+                      );
+                    })}
+                </div>
+              )}
               <details open>
                 <summary>查看本轮回答与参考答案</summary>
                 {latest.items.map((item, index) => {
@@ -2383,13 +2735,13 @@ function Tree({
 }: {
   s: Store;
   rate: (l: Lesson[]) => number;
-  next: Lesson;
+  next?: Lesson;
   selector: React.ReactNode;
 }) {
   const fit = () => Math.min(1, (window.innerWidth - 34) / 660);
   const [zoom, scale] = useState(fit),
     [p, priority] = useState(-1),
-    [c, choose] = useState(next.c),
+    [c, choose] = useState(next?.c ?? 0),
     [focus, target] = useState(false);
   const viewport = useRef<HTMLDivElement>(null),
     drag = useRef<number[]>([]);
@@ -2521,7 +2873,7 @@ function Tree({
                         ? "chosen "
                         : rate(chapters[i].items) === 100
                           ? "yes "
-                          : i === next.c
+                          : i === next?.c
                             ? "recommend "
                             : "")
                   }

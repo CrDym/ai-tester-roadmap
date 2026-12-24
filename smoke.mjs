@@ -33,6 +33,8 @@ try {
   await p.waitForSelector(".hero");
   await shot("home");
   await p.getByText("传统测试转型", { exact: true }).waitFor();
+  await p.getByText(/做 11 题诊断/).waitFor();
+  assert.equal(await p.locator(".backup-reminder").count(), 0);
   await click("开始学习");
   await p.waitForSelector("article");
   assert.equal(await p.getByLabel("Python 代码").count(), 0);
@@ -73,15 +75,30 @@ try {
       .inputValue(),
     "回归测试笔记",
   );
-  await visit("me/review");
+  assert.match(await p.innerText(".lesson-result"), /本章掌握 1 [/] 8/);
+  assert.match(await p.innerText(".lesson-result"), /答错 1 题/);
+  await click("继续自测");
+  assert.ok(
+    await p
+      .locator(".question")
+      .nth(1)
+      .locator("button")
+      .first()
+      .evaluate((el) => document.activeElement === el),
+  );
+  await click("去订正错题");
   await click("重新作答");
   await p.getByText("用具体金额向产品确认门槛口径", { exact: true }).click();
   await p.getByText("暂无错题。", { exact: false }).waitFor();
+  await p.getByText(/已订正/).waitFor();
   const scheduled = await p.evaluate(
     (key) => Object.values(JSON.parse(localStorage.getItem(key)).review),
     storageKey,
   );
   assert.ok(scheduled.length > 0 && scheduled.every((item) => item.due));
+  await visit("home");
+  await p.getByText("明天复习 1 道题", { exact: true }).waitFor();
+  assert.equal(await p.locator(".backup-reminder").count(), 0);
   await visit("tree");
   await shot("tree");
   await visit("lesson/5.3");
@@ -98,6 +115,9 @@ try {
   await visit("lesson/1.4");
   await p.locator(".lesson-diagram.layers").waitFor();
   await p.getByText("接口结果的三层契约", { exact: true }).waitFor();
+  await click("标记掌握");
+  await p.locator(".lesson-continue button").click();
+  await p.locator('main[data-route="lesson/3.1"] .guide').waitFor();
   await visit("lesson/4.12");
   await p.locator(".lesson-diagram.matrix").waitFor();
   await p.getByText("TP 7", { exact: true }).waitFor();
@@ -113,12 +133,32 @@ try {
   await visit("lesson/7.14");
   await p.locator(".lesson-diagram.tree").waitFor();
   await p.getByText("总体 91 分仍要经过发布门禁", { exact: true }).waitFor();
+  await visit("home");
+  await p.getByText("本章配套实验", { exact: true }).waitFor();
+  await p
+    .locator(".today-grid")
+    .getByText("分类指标对比", { exact: true })
+    .click();
+  await p.locator('main[data-route="labs/6"]').waitFor();
   await visit("path");
+  await p.getByLabel("每周学习时间").selectOption("4");
+  const target = await p.getByLabel("目标完成日期").inputValue();
   for (const question of await p.locator(".diagnostic-question").all()) {
     await question.locator("button").first().click();
   }
   await click("应用诊断结果");
   await p.getByText("初始能力诊断", { exact: true }).waitFor();
+  assert.equal(await p.getByLabel("每周学习时间").inputValue(), "4");
+  assert.equal(await p.getByLabel("目标完成日期").inputValue(), target);
+  assert.match(await p.innerText(".diagnostic-result"), /答对 [1-9] [/] 11/);
+  assert.equal(await p.locator(".week .lessonrow").count(), 131);
+  await p.locator(".diagnostic-result summary").last().click();
+  await p.locator(".skip-chapters input").first().check();
+  await p.reload();
+  await p.locator(".diagnostic-result").waitFor();
+  assert.equal(await p.locator(".week .lessonrow").count(), 125);
+  await click("恢复全部章节");
+  assert.equal(await p.locator(".week .lessonrow").count(), 131);
   await p.getByLabel("每周学习时间").selectOption("8");
   assert.equal(
     await p.evaluate(
@@ -210,12 +250,15 @@ try {
   );
   for (let i = 0; i < 5; i++) {
     await click("查看参考答案");
-    await click("已能解释");
+    await click(i === 0 ? "需要复习" : "已能解释");
   }
-  await p.getByText("自评掌握 5 / 5").waitFor();
+  await p.getByText("自评掌握 4 / 5").waitFor();
+  await p.locator(".mock-followup a").click();
+  await click("返回面试复盘");
+  await p.getByText("自评掌握 4 / 5").waitFor();
   await p.reload();
   await p.getByText("最近一轮 · 已自动保存").waitFor();
-  await p.getByText("自评掌握 5 / 5").waitFor();
+  await p.getByText("自评掌握 4 / 5").waitFor();
   await visit("home");
   await p.getByText("今天学什么").waitFor();
   await p.setViewportSize({ width: 390, height: 844 });
@@ -252,6 +295,55 @@ try {
       route,
     );
   }
+  // Move just the test browser to the due date. The first answer must stay hidden until submission.
+  await p.clock.setFixedTime(new Date(scheduled[0].due + "T12:00:00"));
+  await visit("me/due");
+  const due = p.locator(".daily-review .question");
+  assert.equal(await due.locator("button:enabled").count(), 2);
+  assert.equal(await due.locator(".yes,.no").count(), 0);
+  await due.getByText("用具体金额向产品确认门槛口径", { exact: true }).click();
+  await due.getByText(/正确。/).waitFor();
+  await click("完成今日复习");
+  assert.equal(await due.count(), 0);
+  await p.reload();
+  await p.getByText("今天没有到期题目。", { exact: false }).waitFor();
+  assert.equal(
+    await p.evaluate(
+      (key) =>
+        Object.values(JSON.parse(localStorage.getItem(key)).review)[0].interval,
+      storageKey,
+    ),
+    3,
+  );
+  // An old backup may have skipped all chapters. Never send it back to lesson 1.1.
+  const allCorrect = await p.evaluate(
+    (key) => JSON.parse(localStorage.getItem(key)),
+    storageKey,
+  );
+  await visit("path");
+  await click("修改诊断");
+  for (const [i, q] of (
+    await p.locator(".diagnostic-question").all()
+  ).entries()) {
+    const correct = await q
+      .locator("button")
+      .nth((i * 7 + 3) % 11 < 5 ? 0 : 1)
+      .innerText();
+    allCorrect.plan.diagnostic[i] = correct;
+  }
+  delete allCorrect.plan.skippedChapters;
+  await p.evaluate(
+    ([key, store]) => localStorage.setItem(key, JSON.stringify(store)),
+    [storageKey, allCorrect],
+  );
+  await p.reload();
+  await p.getByText("路线内暂无待学课程").waitFor();
+  await visit("home");
+  await p.locator(".hero").getByText("调整跳过的章节").click();
+  await click("恢复全部章节");
+  await p.reload();
+  await p.locator(".diagnostic-result").waitFor();
+  assert.equal(await p.locator(".week .lessonrow").count(), 131);
   const bad = await ctx.newPage();
   await bad.goto(url);
   await bad.evaluate((key) => localStorage.setItem(key, "{broken"), storageKey);

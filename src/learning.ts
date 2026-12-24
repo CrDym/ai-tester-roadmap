@@ -44,6 +44,8 @@ export type StudyPlan = {
   baseline: PlanBaseline;
   diagnostic: Record<string, string>;
   useDiagnostic: boolean;
+  // Existing v2 plans without this field used all correctly answered chapters.
+  skippedChapters?: number[];
 };
 
 export type MockItem = {
@@ -344,6 +346,12 @@ function validateV2(value: Record<string, unknown>) {
     typeof plan.useDiagnostic !== "boolean"
   )
     throw new Error();
+  if (
+    plan.skippedChapters !== undefined &&
+    (!Array.isArray(plan.skippedChapters) ||
+      !plan.skippedChapters.every((c) => isInt(c, 0, chapters.length - 1)))
+  )
+    throw new Error();
   for (const [chapter, answer] of Object.entries(plan.diagnostic)) {
     if (
       !/^\d+$/.test(chapter) ||
@@ -452,6 +460,8 @@ export function nextReview(
   correct: boolean,
   today = localDate(),
 ): ReviewRecord {
+  // Early practice must not postpone an already scheduled review.
+  if (correct && previous?.lastCorrect && previous.due > today) return previous;
   const streak = correct ? (previous?.streak || 0) + 1 : 0;
   const interval = correct
     ? REVIEW_INTERVALS[
@@ -592,6 +602,9 @@ export function buildAdaptivePlan(store: Store): AdaptivePlan {
             (question) => plan.diagnostic[String(question.l.c)] === question.a,
           )
           .map((question) => question.l.c)
+          .filter(
+            (c) => !plan.skippedChapters || plan.skippedChapters.includes(c),
+          )
       : [],
   );
   const ordered = schedule.flatMap((group) =>
@@ -631,7 +644,7 @@ export function buildAdaptivePlan(store: Store): AdaptivePlan {
       new Set(group.map((lesson) => chapters[lesson.c].name)),
     );
     const title =
-      names.slice(0, 2).join("与") +
+      names.slice(0, 2).join("、") +
       (names.length > 2 ? `等 ${names.length} 个模块` : "");
     return {
       order: index + 1,
@@ -663,4 +676,3 @@ export function buildAdaptivePlan(store: Store): AdaptivePlan {
     skippedByDiagnostic,
   };
 }
-
