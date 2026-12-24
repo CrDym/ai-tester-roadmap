@@ -18,11 +18,11 @@
 
 </div>
 
-![AI Tester 学习概览](docs/screenshots/home.png)
+![AI Tester 学习概览，包含能力诊断、今日学习安排和更新日志入口](docs/screenshots/home.png)
 
 <p align="center">
-  <img src="docs/screenshots/lesson.png" alt="课程阅读器" width="72%" />
-  <img src="docs/screenshots/mobile-home.png" alt="移动端学习概览" width="24%" />
+  <img src="docs/screenshots/lesson.png" alt="混合检索课程中的双路汇合图与推演练习" width="72%" />
+  <img src="docs/screenshots/mobile-home.png" alt="移动端首页的续学、复习与配套实验推荐" width="24%" />
 </p>
 
 ## 项目简介
