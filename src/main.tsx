@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
+import { UpdatesPage } from "./UpdatesPage";
 import {
   LayoutDashboard,
   Network,
@@ -9,6 +10,7 @@ import {
   BriefcaseBusiness,
   Blocks,
   ChartNoAxesCombined,
+  History,
   Search,
   Moon,
   Sun,
@@ -137,6 +139,7 @@ const nav = [
   "求职与面试",
   "工具导航",
   "我的学习",
+  "更新日志",
 ];
 const ni = [
   LayoutDashboard,
@@ -147,6 +150,7 @@ const ni = [
   BriefcaseBusiness,
   Blocks,
   ChartNoAxesCombined,
+  History,
 ];
 const routes = [
   "home",
@@ -157,6 +161,7 @@ const routes = [
   "jobs",
   "tools",
   "me",
+  "changelog",
 ];
 const fmt = (n: number) => String(n).padStart(2, "0");
 const pc = (a: number, b: number) => (b ? Math.round((100 * a) / b) : 0);
@@ -949,7 +954,9 @@ function App() {
           ? "错题本"
           : returnTo === "me/due"
             ? "今日复习"
-            : "";
+            : returnTo === "changelog"
+              ? "更新日志"
+              : "";
     const selfTest = questions(l);
     const answered = selfTest.filter((q) => s.answers[q.key]);
     const mistakes = answered.filter((q) => s.answers[q.key] !== q.a);
@@ -1454,6 +1461,8 @@ function App() {
       jobs
     ) : page === "tools" ? (
       <ToolsPage />
+    ) : page === "changelog" ? (
+      <UpdatesPage />
     ) : page === "tree" ? (
       <Tree s={s} rate={rate} next={next} selector={selector} />
     ) : (
@@ -1485,6 +1494,7 @@ function App() {
                 )}
                 <button
                   className={section === i ? "chosen" : ""}
+                  aria-current={section === i ? "page" : undefined}
                   onClick={() => {
                     go(routes[i]);
                     toggle(false);

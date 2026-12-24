@@ -199,6 +199,20 @@ try {
   p.on("requestfailed", (req) => console.log(req.url(), req.failure()));
   await p.reload();
   await p.getByText("已完成 · 撤销").waitFor();
+  await click("更新日志");
+  await p.locator('main[data-route="changelog"]').waitFor();
+  await p.reload();
+  await p.locator(".timeline time").first().waitFor();
+  assert.equal(await p.title(), "更新日志 · AI Tester");
+  assert.equal(await p.innerText('nav [aria-current="page"]'), "更新日志");
+  const dates = await p.locator(".timeline time").allTextContents();
+  assert.deepEqual(dates, [...new Set(dates)].sort().reverse());
+  await p.getByRole("link", { name: "查看状态迁移图" }).click();
+  await p
+    .locator('main[data-route="lesson/1.3"] .lesson-diagram.state')
+    .waitFor();
+  await click("返回更新日志");
+  await p.locator(".timeline").waitFor();
   await visit("labs/17");
   await p.getByLabel("Python 代码").fill('print("草稿")');
   await visit("labs/4");
@@ -285,6 +299,7 @@ try {
     "me/backup",
     "path",
     "tools",
+    "changelog",
   ]) {
     await visit(route);
     if (["home", "tree", "lesson/5.3"].includes(route))

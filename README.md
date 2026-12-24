@@ -7,7 +7,7 @@
 
 从软件测试、Python 自动化和大模型基础，到 RAG、Agent、AI 评测、性能、安全与测试平台，提供可运行、可验证、可离线使用的学习路径。
 
-[在线体验](https://crdym.github.io/ai-tester-roadmap/) · [问题反馈](https://github.com/CrDym/ai-tester-roadmap/issues) · [招聘调研](./AI测试工程师招聘与技能树.md) · [更新日志](./CHANGELOG.md)
+[在线体验](https://crdym.github.io/ai-tester-roadmap/) · [问题反馈](https://github.com/CrDym/ai-tester-roadmap/issues) · [招聘调研](./AI测试工程师招聘与技能树.md) · [更新日志](https://crdym.github.io/ai-tester-roadmap/#changelog)
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-7c3aed?style=flat-square)](https://crdym.github.io/ai-tester-roadmap/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white&style=flat-square)](https://react.dev/)

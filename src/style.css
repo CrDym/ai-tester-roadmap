@@ -1999,3 +1999,128 @@ pre {
 .lesson-continue svg {
   flex-shrink: 0;
 }
+
+/* 更新日志 */
+.updates {
+  max-width: 980px;
+  margin-inline: auto;
+}
+.updates a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  font-weight: 550;
+}
+.updates .heading a {
+  color: var(--sub);
+}
+.updates a:hover {
+  color: var(--violet);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.timeline {
+  --axis: 126px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.timeline > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--axis) minmax(0, 1fr);
+  column-gap: 30px;
+  padding-bottom: 20px;
+}
+.timeline > li:not(:last-child)::before,
+.timeline > li::after {
+  content: "";
+  position: absolute;
+  left: var(--axis);
+  top: 35px;
+  transform: translateX(-50%);
+  background: var(--line);
+  width: 2px;
+  height: 100%;
+}
+.timeline > li::after {
+  top: 28px;
+  height: 10px;
+  width: 10px;
+  border-radius: 50%;
+  border: 3px solid var(--bg);
+  background: color-mix(in srgb, var(--muted) 43%, var(--paper));
+}
+.timeline > li:first-child::after {
+  background: var(--violet);
+  box-shadow: 0 0 0 4px var(--pale);
+}
+.update-date {
+  padding-top: 25px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex-direction: column;
+  font-variant-numeric: tabular-nums;
+  color: var(--sub);
+  line-height: 22px;
+  font-weight: 600;
+}
+.update-date .tag {
+  padding: 0 8px;
+}
+.timeline .card {
+  padding: 22px 26px 14px;
+}
+.timeline > li:first-child .card {
+  border-color: color-mix(in srgb, var(--violet) 27%, var(--line));
+  background: linear-gradient(125deg, var(--paper) 60%, var(--pale) 160%);
+}
+.timeline ul {
+  padding-left: 18px;
+  margin: 12px 0 8px;
+  color: var(--sub);
+  line-height: 1.8;
+}
+.timeline ul li + li {
+  margin-top: 6px;
+}
+.timeline ul li::marker {
+  color: var(--violet);
+}
+.timeline .actions {
+  gap: 0 22px;
+}
+@media (max-width: 700px) {
+  .timeline {
+    --axis: 10px;
+  }
+  .timeline > li {
+    display: block;
+    padding-left: 31px;
+  }
+  .timeline > li:not(:last-child)::before {
+    top: 12px;
+  }
+  .timeline > li::after {
+    top: 3px;
+  }
+  .update-date {
+    padding: 0 0 10px;
+    flex-direction: row;
+    gap: 12px;
+  }
+  .timeline .card {
+    padding: 16px 16px 10px;
+  }
+  .timeline h2 {
+    font-size: 17px;
+  }
+  .timeline .actions {
+    gap: 0 16px;
+  }
+  .timeline a {
+    min-height: 42px;
+  }
+}
